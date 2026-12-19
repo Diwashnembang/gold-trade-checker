@@ -31,7 +31,7 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:21px;font-weight:600;f
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .mini{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600}
 </style>
-<header><h1>Gold trade checker</h1><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear form</button>
+<header><h1>Gold trade checker</h1><button id="fill" type="button">Fill example</button><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear form</button>
 <p id="sample">These are example numbers. Press Clear form to start your own.</p></header>
 <div class="cols">
 <section class="out" aria-live="polite"><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="save" type="button">Save this trade</button><span id="said" role="status"></span></div></section>
@@ -146,12 +146,13 @@ function clockCheck(setup,date){
 const $=i=>document.getElementById(i),KEY='gold-checker-v1',T=['vah','poc','val','atr','entry','ext','acc','risk','levg'],B=['clock','timeok','lev','closed','fresh','flat'];
 const f=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=x=>'$'+Math.round(x).toLocaleString('en-US');
 const day=()=>new Date(Date.now()+6*36e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
-let sample=true,last=null;
+let sample=true,last=null,ex='',exi=0;
+const EX=[['New York sell','Take it','s-ny','p-up','none',4238,4250],['London breakout buy','Take it','s-lon','p-up','up',4243,4250],['London fade to POC, buy','Take it','s-lonpoc','p-dn','none',4192,4180],['New York sell with a stop that is too far','No trade','s-ny','p-up','none',4238,4265]];
 const setup=()=>$('s-lon').checked?'lon':$('s-lonpoc').checked?'lonpoc':'ny';
 function read(){const v={setup:setup(),push:$('p-up').checked?'up':'dn',count:+$('count').value,trend:$('trend').value};T.forEach(k=>v[k]=num($(k).value));B.forEach(k=>v[k]=$(k).checked);const c=clockCheck(v.setup,new Date());$('now').textContent='('+c.txt+')';if(v.clock){v.timeok=c.ok;v.timewhy=c.why}v.fri=v.clock&&c.fri;v.open=openTrade();return v}
 function draw(){
   const v=read(),lon=v.setup==='lon',r=decide(v),t=r.t;last={v,r};
-  $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample;
+  $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample&&!ex;if(ex)$('sample').textContent=ex;
   $('extname').textContent=v.push==='up'?'Highest point of push':'Lowest point of push';
   $('freshname').textContent=lon?'This is the first breakout, or price closed back inside the level since the last London trade':'This is the first 5-minute candle to close back inside after the push';
   const w={yes:'Take it',no:'No trade',wait:'Not yet'}[r.verdict];$('word').textContent=w;$('word').style.setProperty('--c',`var(--${r.verdict})`);
@@ -165,8 +166,10 @@ function draw(){
 function save(){const o={day:day(),sample,setup:setup(),push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const ticks=()=>['closed','fresh','timeok','flat'].forEach(k=>$(k).checked=false);
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sample=false;T.concat(B).forEach(k=>{if(k in o)$(k).type==='checkbox'?$(k).checked=o[k]:$(k).value=o[k]});$({lon:'s-lon',true:'s-lon',lonpoc:'s-lonpoc'}[o.setup]||'s-ny').checked=true;$(o.push?'p-up':'p-dn').checked=true;$('count').value=o.count;$('trend').value=o.trend||'';if(o.day!==day()){$('count').value='0';ticks();$('trend').value='';$('lev').checked=false;['entry','ext'].forEach(k=>$(k).value='')}}}catch(e){}
-document.addEventListener('input',e=>{$('said').textContent='';if(T.includes(e.target.id))sample=false;save();draw()});
-const go=()=>{sample=false;$('clock').checked=true;$('said').textContent='';save();draw()};
+document.addEventListener('input',e=>{$('said').textContent='';if(!e.target.dataset.r)ex='';if(T.includes(e.target.id))sample=false;save();draw()});
+const go=()=>{sample=false;ex='';$('clock').checked=true;$('said').textContent='';save();draw()};
+$('fill').onclick=()=>{const[n,w,s,p,tr,e,x]=EX[exi];$(s).checked=$(p).checked=true;$('trend').value=tr;Object.entries({vah:4240,poc:4215,val:4190,atr:6,entry:e,ext:x,acc:5000,risk:100,levg:30}).forEach(([k,y])=>$(k).value=y);B.forEach(k=>$(k).checked=k!=='clock');$('count').value='0';sample=false;$('said').textContent='';
+  ex=`Example ${exi+1} of 4: ${n}. It should say ${w}${openTrade()?' once you record your open trade':''}. Press Fill example again for the next one. Delete any test trades you save.`;exi=(exi+1)%4;save();draw()};
 $('next').onclick=()=>{ticks();['entry','ext'].forEach(k=>$(k).value='');go();$('entry').focus()};
 $('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','ext'].forEach(k=>$(k).value='');$('count').value=String(Math.min(2,trades().filter(x=>x.day===day()).length));go();$('vah').focus()};
 const LOG='gold-trade-log-v1',NAME={lon:'London trend breakout',lonpoc:'London fade to POC',ny:'New York fade to POC'},esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
