@@ -1,6 +1,6 @@
 # Gold trade checker
 
-A single-page checklist and position size calculator for two gold (XAUUSD) setups: a London trend breakout and a New York fade to the POC. Enter the levels and the signal candle, and it answers "Take it", "No trade" or "Not yet", with the stop, target and lot size.
+A single-page checklist and position size calculator for three gold (XAUUSD) setups: a London trend breakout, and a fade to the POC in London or New York. Enter the levels and the signal candle, and it answers "Take it", "No trade" or "Not yet", with the stop, target and lot size.
 
 Plain HTML, CSS and JavaScript. No build step, server or account. Entries are saved in your browser only.
 
