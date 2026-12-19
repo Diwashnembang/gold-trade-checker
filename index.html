@@ -168,7 +168,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sampl
 document.addEventListener('input',e=>{$('said').textContent='';if(T.includes(e.target.id))sample=false;save();draw()});
 const go=()=>{sample=false;$('clock').checked=true;$('said').textContent='';save();draw()};
 $('next').onclick=()=>{ticks();['entry','ext'].forEach(k=>$(k).value='');go();$('entry').focus()};
-$('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','ext'].forEach(k=>$(k).value='');$('count').value='0';go();$('vah').focus()};
+$('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','ext'].forEach(k=>$(k).value='');$('count').value=String(Math.min(2,trades().filter(x=>x.day===day()).length));go();$('vah').focus()};
 const LOG='gold-trade-log-v1',NAME={lon:'London trend breakout',lonpoc:'London fade to POC',ny:'New York fade to POC'},esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let mem=[],asked=null,note='';
 function trades(){try{const a=JSON.parse(localStorage.getItem(LOG)||'[]');if(Array.isArray(a))mem=a}catch(e){}return mem}
