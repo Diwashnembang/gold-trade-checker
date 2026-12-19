@@ -4,6 +4,8 @@ A single-page checklist and position size calculator for three gold (XAUUSD) set
 
 Plain HTML, CSS and JavaScript. No build step, server or account. Entries are saved in your browser only.
 
+Press **Save this trade** to log a trade, then record its profit or loss. The log is kept in `localStorage`, so it survives a refresh but stays on that browser.
+
 ## Run it
 
 Open `index.html` in a browser.
@@ -12,6 +14,7 @@ Open `index.html` in a browser.
 
 - `decide(v)`: all the trading rules. Takes the inputs, returns the verdict, reasons and order details.
 - `clockCheck(setup, date)`: entry windows in New York time, including daylight saving.
+- `logStats(trades)`: totals for the saved trades.
 - `draw()`: reads the form and updates the page.
 
 ## Note

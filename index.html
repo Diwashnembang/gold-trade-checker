@@ -31,10 +31,10 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:21px;font-weight:600;f
 .act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .mini{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600}
 </style>
-<header><h1>Gold trade checker</h1><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear everything</button>
-<p id="sample">These are example numbers. Press Clear everything to start your own.</p></header>
+<header><h1>Gold trade checker</h1><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear form</button>
+<p id="sample">These are example numbers. Press Clear form to start your own.</p></header>
 <div class="cols">
-<section class="out" aria-live="polite"><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="copy" type="button">Copy for trade log</button><span id="said" role="status"></span></div></section>
+<section class="out" aria-live="polite"><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="save" type="button">Save this trade</button><span id="said" role="status"></span></div></section>
 <div class="form">
 <style>
 .form{display:grid;gap:16px}
@@ -75,7 +75,20 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2
 <label>Risk per trade ($)<input id="risk" inputmode="decimal" value="100" autocomplete="off"></label>
 <label>Leverage (1 to)<input id="levg" inputmode="decimal" value="30" autocomplete="off"></label></div>
 <p class="hint">Lots are rounded down, use at most half the account as margin, and assume 1 lot is 100 oz. Checks your written rules only. The strategy is still being paper traded, so a yes is not a prediction. General information, not financial advice.</p></section>
-</div></div></main>
+</div></div>
+<style>
+#log{margin-top:16px}#log .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}#log h2{margin:0}
+#stats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.tr{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.tr>div:first-child{flex:1 1 300px}
+.tr b{font-weight:600}.tr small{display:block;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.res{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.res label{font-size:14px;font-weight:500;color:var(--soft)}
+.res input{width:120px;min-height:44px;margin-left:8px;padding:8px 10px;font-size:17px;font-weight:600;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-variant-numeric:tabular-nums}
+.pos{color:var(--yes)!important}.neg{color:var(--no)!important}#save{background:var(--ink);color:var(--panel)}
+</style>
+<section id="log"><div class="top"><h2>My trades</h2><button id="copylog" type="button">Copy all trades</button></div>
+<p class="hint" id="lognote" role="status"></p><dl id="stats"></dl><div id="rows" style="margin-top:16px"></div>
+<p class="hint">Saved in this browser only. Clearing your browser data deletes it, so copy your trades into a spreadsheet now and then.</p></section>
+</main>
 <div class="mini"><span id="m1"></span><span id="m2"></span></div>
 <script>
 /*LOGIC*/
@@ -96,7 +109,8 @@ function decide(v){
   if(!v.lev)todo.push('Confirm the levels are from the previous 2 full days.');
   if(!v.closed)todo.push('Wait for the 5-minute signal candle to close.');
   if(!v.fresh)todo.push(lon?'Confirm this is a fresh breakout.':'Confirm this is the first close back inside.');
-  if(!v.flat)todo.push('Confirm no other trade is open. Only one at a time.');
+  if(!v.flat&&!v.open)todo.push('Confirm no other trade is open. Only one at a time.');
+  if(v.open)todo.push('You have an open trade in My trades. Record its result first.');
   if(v.count>=2)no.push('You have already taken 2 trades today.');
   let t=null;const ok=k=>v[k]>0;
   if(d&&ok('atr')&&ok('entry')&&ok('vah')&&ok('val')&&(lon||(ok('ext')&&ok('poc')))){
@@ -120,6 +134,7 @@ function decide(v){
     else if(!no.length)todo.push('The stop is on the wrong side of the entry. Check the prices.')}
   return{verdict:no.length?'no':todo.length?'wait':'yes',no,todo,t,state,d}
 }
+function logStats(a){const d=a.filter(x=>x.result!==null);return{n:d.length,won:d.filter(x=>x.result>0).length,total:d.reduce((p,x)=>p+x.result,0)}}
 // New York clock: entries 04:30-09:00 (both London setups), 11:00-15:30 (New York)
 function clockCheck(setup,date){
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
@@ -133,7 +148,7 @@ const f=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigi
 const day=()=>new Date(Date.now()+6*36e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 let sample=true,last=null;
 const setup=()=>$('s-lon').checked?'lon':$('s-lonpoc').checked?'lonpoc':'ny';
-function read(){const v={setup:setup(),push:$('p-up').checked?'up':'dn',count:+$('count').value,trend:$('trend').value};T.forEach(k=>v[k]=num($(k).value));B.forEach(k=>v[k]=$(k).checked);const c=clockCheck(v.setup,new Date());$('now').textContent='('+c.txt+')';if(v.clock){v.timeok=c.ok;v.timewhy=c.why}v.fri=v.clock&&c.fri;return v}
+function read(){const v={setup:setup(),push:$('p-up').checked?'up':'dn',count:+$('count').value,trend:$('trend').value};T.forEach(k=>v[k]=num($(k).value));B.forEach(k=>v[k]=$(k).checked);const c=clockCheck(v.setup,new Date());$('now').textContent='('+c.txt+')';if(v.clock){v.timeok=c.ok;v.timewhy=c.why}v.fri=v.clock&&c.fri;v.open=openTrade();return v}
 function draw(){
   const v=read(),lon=v.setup==='lon',r=decide(v),t=r.t;last={v,r};
   $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample;
@@ -145,7 +160,7 @@ function draw(){
   $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
   const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]]).sort((a,b)=>b[1]-a[1]):[];
   $('map').innerHTML=P.map(([a,b,k])=>`<div class="lv${k?' k':''}"><span>${a}${a==='Target'&&!lon?' (POC)':''}</span><span>${f(b)}</span></div>`).join('');
-  $('copy').hidden=!t;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';
+  $('save').hidden=!t||t.lots<.01;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';
 }
 function save(){const o={day:day(),sample,setup:setup(),push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const ticks=()=>['closed','fresh','timeok','flat'].forEach(k=>$(k).checked=false);
@@ -154,8 +169,31 @@ document.addEventListener('input',e=>{$('said').textContent='';if(T.includes(e.t
 const go=()=>{sample=false;$('clock').checked=true;$('said').textContent='';save();draw()};
 $('next').onclick=()=>{ticks();['entry','ext'].forEach(k=>$(k).value='');go();$('entry').focus()};
 $('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','ext'].forEach(k=>$(k).value='');$('count').value='0';go();$('vah').focus()};
-$('copy').onclick=()=>{const{v,r}=last,t=r.t,s=[new Date().toLocaleDateString('en-AU'),{lon:'A (London trend)',ny:'B (New York POC)',lonpoc:'B (London POC)'}[v.setup],t.d>0?'Buy':'Sell',t.e.toFixed(2),t.stop.toFixed(2),t.target.toFixed(2),t.lots.toFixed(2),$('word').textContent].join('\t');const p=navigator.clipboard&&navigator.clipboard.writeText(s);if(p)p.then(()=>$('said').textContent='Copied',()=>$('said').textContent='Copy was blocked: '+s);else $('said').textContent=s};
-draw();setInterval(draw,20000);
+const LOG='gold-trade-log-v1',NAME={lon:'London trend breakout',lonpoc:'London fade to POC',ny:'New York fade to POC'},esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let mem=[],asked=null,note='';
+function trades(){try{const a=JSON.parse(localStorage.getItem(LOG)||'[]');if(Array.isArray(a))mem=a}catch(e){}return mem}
+function store(a){mem=a;try{localStorage.setItem(LOG,JSON.stringify(a));return true}catch(e){note='This browser is blocking storage, so your trades will be lost when you close the page.';return false}}
+const signed=x=>(x<0?'-':'+')+'$'+f(Math.abs(x)),openTrade=()=>trades().some(x=>x.result===null);
+function drawLog(){
+  const a=trades(),s=logStats(a);$('lognote').textContent=note||(s.n>=60&&s.total<0?'You are negative after 60 trades. Your plan says to stop using the strategy.':a.length?'':'No trades yet. Press Save this trade when you enter one.');$('lognote').hidden=!$('lognote').textContent;
+  $('copylog').hidden=!a.length;$('stats').hidden=!a.length;
+  $('stats').innerHTML=[['Total',s.n?signed(s.total):'None yet',s.n?(s.total<0?'neg':'pos'):''],['Finished trades',s.n+' of 60',''],['Won',s.n?Math.round(s.won/s.n*100)+'%':'None yet',''],['Average per trade',s.n?signed(s.total/s.n):'None yet','']].map(([x,y,c])=>`<div><dt>${x}</dt><dd class="${c}">${y}</dd></div>`).join('');
+  $('rows').innerHTML=a.map((x,i)=>{const o=x.result===null,id=esc(x.id);return `<div class="tr"><div><b>${i+1}. ${x.d>0?'Buy':'Sell'} ${f(+x.lots)} lots, ${NAME[x.setup]||''}</b><small>${new Date(+x.at).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}. Entry ${f(+x.e)}, stop ${f(+x.stop)}, target ${f(+x.target)}${x.rules?'':'. Broke the rules'}</small></div><div class="res">${o?`<button type="button" data-a="win" data-id="${id}">Profit ${usd(+x.win)}</button><button type="button" data-a="loss" data-id="${id}">Loss ${usd(+x.usd)}</button>`:`<label>Result ($)<input data-r="${id}" inputmode="text" autocomplete="off" class="${x.result<0?'neg':'pos'}" value="${(+x.result).toFixed(2)}"></label>`}<button type="button" data-a="del" data-id="${id}">${asked===x.id?'Really delete?':'Delete'}</button></div></div>`}).reverse().join('');
+}
+$('save').onclick=()=>{
+  const{v,r}=last,t=r.t;if(sample){$('said').textContent='These are example numbers. Enter your own first.';return}
+  if(openTrade()){$('said').textContent='Record the result of your open trade first.';return}
+  note='';const ok=store(trades().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),day:day(),setup:v.setup,d:t.d,e:t.e,stop:t.stop,target:t.target,lots:t.lots,usd:t.usd,win:t.win,rules:r.verdict==='yes',result:null}));
+  $('count').value=String(Math.min(2,+$('count').value+1));$('flat').checked=false;save();draw();drawLog();$('said').textContent=ok?'Saved to My trades.':'Added, but this browser is not saving it.'};
+$('rows').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id}=b.dataset,l=trades(),x=l.find(y=>y.id===id);if(!x)return;note='';
+  if(a==='del'){if(asked!==id){asked=id;drawLog();$('rows').querySelector(`[data-a=del][data-id="${id}"]`).focus();return}asked=null;store(l.filter(y=>y!==x));if(x.day===day())$('count').value=String(Math.max(0,+$('count').value-1))}
+  else{asked=null;x.result=Math.round((a==='win'?x.win:-x.usd)*100)/100;store(l)}
+  if(!openTrade())$('flat').checked=true;$('said').textContent='';save();draw();drawLog();if(a!=='del'){const n=$('rows').querySelector(`[data-r="${id}"]`);n.focus();n.select()}};
+$('rows').onchange=e=>{const id=e.target.dataset.r;if(!id)return;const l=trades(),x=l.find(y=>y.id===id),n=num(e.target.value.replace('\u2212','-'));if(x&&!isNaN(n)){x.result=n;note='';store(l)}else note='Type the result as a number, such as 120 or -95.';drawLog()};
+$('copylog').onclick=()=>{const s=[['No.','Date','Setup','Buy or sell','Entry','Stop','Target','Lots','Result ($)','Rules followed?']].concat(trades().map((x,i)=>[i+1,new Date(+x.at).toLocaleDateString('en-AU'),NAME[x.setup],x.d>0?'Buy':'Sell',x.e.toFixed(2),x.stop.toFixed(2),x.target.toFixed(2),x.lots.toFixed(2),x.result===null?'Open':x.result.toFixed(2),x.rules?'Yes':'No'])).map(r=>r.join('\t')).join('\n');
+  const done=m=>{note=m;drawLog()},p=navigator.clipboard&&navigator.clipboard.writeText(s);if(p)p.then(()=>done('Copied. Paste it into a spreadsheet.'),()=>done('Copying was blocked by the browser.'));else done('Copying was blocked by the browser.')};
+addEventListener('storage',e=>{if(e.key===LOG){draw();drawLog()}});
+drawLog();draw();setInterval(draw,20000);
 }
 </script>
 </body></html>
