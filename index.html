@@ -91,6 +91,7 @@ function decide(v){
   else{d=v.push==='up'?-1:1;if(state==='both')no.push('Both sides are still valid, so the session is undecided.');else if(state&&state!=='none')no.push('One side is still valid, so '+(v.setup==='lonpoc'?'London':'New York')+' is trending. The POC fade needs no trend.')}
   if(v.vah>0&&v.val>0&&v.vah<=v.val)todo.push('VAH must be above VAL. Check the levels.');
   else if(!lon&&v.poc>0&&(v.poc>v.vah||v.poc<v.val))todo.push('The POC should sit between VAL and VAH. Check the levels.');
+  if(v.atr>0&&v.entry>0&&v.atr>v.entry*.02)todo.push('The ATR looks far too high for a 15-minute chart. Check it.');
   if(!v.timeok)(v.clock?no:todo).push(v.clock?v.timewhy:'Confirm the session time window.');
   if(!v.lev)todo.push('Confirm the levels are from the previous 2 full days.');
   if(!v.closed)todo.push('Wait for the 5-minute signal candle to close.');
@@ -107,7 +108,8 @@ function decide(v){
     else{stop=v.ext-d*.25*v.atr;target=v.poc;
       if(d<0&&v.ext<=v.vah||d>0&&v.ext>=v.val)todo.push(d<0?'The highest point of the push should be above VAH.':'The lowest point of the push should be below VAL.');
       if(e>v.vah||e<v.val)no.push('The candle has not closed back inside the value area.');
-      if((target-e)*d<=0)no.push('The POC is not on the profit side of your entry.')}
+      const w=(target-e)*d,k=(e-stop)*d;if(w<=0)no.push('The POC is not on the profit side of your entry.');
+      else if(k>0&&w<k-eps)no.push(`You would risk ${f(k)} points to make ${f(w)}. The target must be at least as far away as the stop.`)}
     const r=(e-stop)*d;
     if(r>0){
       if(r<5-eps)no.push(`The stop is only ${f(r)} points away. The minimum is 5. Do not widen it.`);
@@ -138,7 +140,7 @@ function draw(){
   $('extname').textContent=v.push==='up'?'Highest point of push':'Lowest point of push';
   $('freshname').textContent=lon?'This is the first breakout, or price closed back inside the level since the last London trade':'This is the first 5-minute candle to close back inside after the push';
   const w={yes:'Take it',no:'No trade',wait:'Not yet'}[r.verdict];$('word').textContent=w;$('word').style.setProperty('--c',`var(--${r.verdict})`);
-  const L=r.verdict==='yes'?['Every rule passes.'].concat(t.capped?[`Margin limits you to ${f(t.lots)} lots, so you risk less than planned.`]:[],t.rr<1?['The target is closer than the stop. The rules still allow it.']:[],v.fri?['It is Friday in New York. Close this before the market closes.']:[]):r.no.concat(r.todo);
+  const L=r.verdict==='yes'?['Every rule passes.'].concat(t.capped?[`Margin limits you to ${f(t.lots)} lots, so you risk less than planned.`]:[],v.fri?['It is Friday in New York. Close this before the market closes.']:[]):r.no.concat(r.todo);
   $('why').replaceChildren(...L.map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
   $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
   const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]]).sort((a,b)=>b[1]-a[1]):[];
