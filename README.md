@@ -1,0 +1,19 @@
+# Gold trade checker
+
+A single-page checklist and position size calculator for two gold (XAUUSD) setups: a London trend breakout and a New York fade to the POC. Enter the levels and the signal candle, and it answers "Take it", "No trade" or "Not yet", with the stop, target and lot size.
+
+Plain HTML, CSS and JavaScript. No build step, server or account. Entries are saved in your browser only.
+
+## Run it
+
+Open `index.html` in a browser.
+
+## Code
+
+- `decide(v)`: all the trading rules. Takes the inputs, returns the verdict, reasons and order details.
+- `clockCheck(setup, date)`: entry windows in New York time, including daylight saving.
+- `draw()`: reads the form and updates the page.
+
+## Note
+
+This checks a written set of rules that is still being paper traded. It does not predict results and is not financial advice.

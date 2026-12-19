@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gold trade checker</title>
+<meta name="description" content="A checklist and position size calculator for two gold trading setups.">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#101315,#eef1f3);--soft:light-dark(#4b555c,#a9b4bb);--line:light-dark(#b4bec5,#3c454b);--no:light-dark(#c81e12,#ff6a5c);--yes:light-dark(#0b6e43,#4fd196);--wait:light-dark(#101315,#eef1f3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,#word{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.1;margin:0}
+h1{font-size:24px}h2{font-size:19px;margin-bottom:12px}p{margin:0}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid light-dark(#1b5fd0,#8fbaff);outline-offset:2px}
+main{max-width:1180px;margin:auto;padding:20px 16px 96px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}header h1{flex:1 1 220px}
+#sample{flex:1 1 100%;font-size:15px;color:var(--soft)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media(min-width:860px){.cols{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.out{position:sticky;top:16px;align-self:start}.mini{display:none!important}main{padding-bottom:32px}}
+section{background:var(--panel);border-radius:6px;padding:20px}
+#word{font-size:clamp(40px,6vw,60px);font-weight:700;color:var(--c)}
+#why{margin:10px 0 0;padding-left:20px}#why li{margin:4px 0}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:18px 0 0;border-top:1px solid var(--line);padding-top:16px}
+dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
+#map{margin-top:18px}.lv{display:flex;justify-content:space-between;padding:7px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:15px}.lv.k{background:var(--ink);color:var(--panel);font-weight:600}
+.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.mini{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600}
+</style>
+<header><h1>Gold trade checker</h1><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear everything</button>
+<p id="sample">These are example numbers. Press Clear everything to start your own.</p></header>
+<div class="cols">
+<section class="out" aria-live="polite"><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="copy" type="button">Copy for trade log</button><span id="said" role="status"></span></div></section>
+<div class="form">
+<style>
+.form{display:grid;gap:16px}
+fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
+.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.seg label{display:flex;align-items:center;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;cursor:pointer;gap:10px}
+.seg label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+.num{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
+.num label{font-size:15px;font-weight:500}.num input,.num select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 10px;font-size:17px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.tick label{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:var(--ink)}
+.hint{font-size:14px;color:var(--soft);margin-top:8px}[hidden]{display:none!important}
+</style>
+<section><h2>Setup</h2>
+<fieldset><legend>Which session?</legend><div class="seg"><label><input type="radio" name="setup" id="s-lon" value="lon">London trend breakout</label><label><input type="radio" name="setup" id="s-ny" value="ny" checked>New York fade to POC</label></div></fieldset>
+<fieldset class="num"><legend>TPO trend check right now</legend><label>Which sides are still valid?<select id="trend"><option value="">Choose one</option><option value="none" selected>Neither: no trend</option><option value="up">Only the up side: uptrend</option><option value="down">Only the down side: downtrend</option><option value="both">Both: undecided</option></select></label></fieldset>
+<p class="hint" style="margin:-8px 0 16px">The up side breaks when price goes below the previous 30-minute block's low. The down side breaks when price goes above the previous block's high. Once broken, it stays broken for the session.</p>
+<fieldset id="pushbox"><legend>Where did price push?</legend><div class="seg"><label><input type="radio" name="push" id="p-up" value="up" checked>Above VAH (sell)</label><label><input type="radio" name="push" id="p-dn" value="dn">Below VAL (buy)</label></div></fieldset></section>
+<section><h2>Prices</h2><div class="num">
+<label>VAH<input id="vah" inputmode="decimal" value="4240" autocomplete="off"></label>
+<label>POC<input id="poc" inputmode="decimal" value="4215" autocomplete="off"></label>
+<label>VAL<input id="val" inputmode="decimal" value="4190" autocomplete="off"></label>
+<label>ATR (15-minute, 14)<input id="atr" inputmode="decimal" value="6" autocomplete="off"></label>
+<label>Signal candle close<input id="entry" inputmode="decimal" value="4238" autocomplete="off"></label>
+<label id="extbox"><span id="extname">Highest point of push</span><input id="ext" inputmode="decimal" value="4250" autocomplete="off"></label></div>
+<p class="hint">Use prices from the same XAUUSD chart. If your levels come from GC, shift them by the price gap first. ATR is a simple average (SMA), from the last completed candle.</p></section>
+<section class="tick"><h2>Checks</h2>
+<label><input type="checkbox" id="clock">Check the session clock for me <span id="now" class="hint" style="margin:2px 0 0"></span></label>
+<label id="manbox"><input type="checkbox" id="timeok" checked>The first 90 minutes are over and more than 30 minutes are left in the session</label>
+<label><input type="checkbox" id="lev" checked>Levels come from the previous 2 full trading days, not today</label>
+<label><input type="checkbox" id="closed" checked>The 5-minute signal candle has closed</label>
+<label><input type="checkbox" id="fresh" checked><span id="freshname"></span></label>
+<label><input type="checkbox" id="flat" checked>No other trade is open</label>
+<div class="num" style="margin-top:14px"><label>Trades already taken today<select id="count"><option value="0">0</option><option value="1">1</option><option value="2">2 or more</option></select></label></div>
+<p class="hint">The trading day starts at 18:00 New York time.</p></section>
+<section><h2>Account</h2><div class="num">
+<label>Account size ($)<input id="acc" inputmode="decimal" value="5000" autocomplete="off"></label>
+<label>Risk per trade ($)<input id="risk" inputmode="decimal" value="100" autocomplete="off"></label>
+<label>Leverage (1 to)<input id="levg" inputmode="decimal" value="30" autocomplete="off"></label></div>
+<p class="hint">Lots are rounded down, use at most half the account as margin, and assume 1 lot is 100 oz. Checks your written rules only. The strategy is still being paper traded, so a yes is not a prediction. General information, not financial advice.</p></section>
+</div></div></main>
+<div class="mini"><span id="m1"></span><span id="m2"></span></div>
+<script>
+/*LOGIC*/
+function num(s){s=String(s==null?'':s).replace(/[,\s$]/g,'');return s===''||!isFinite(s)?NaN:+s}
+function decide(v){
+  const no=[],todo=[],f=x=>x.toFixed(2),lon=v.setup==='lon';
+  const need=[['vah','VAH'],['poc','POC'],['val','VAL'],['atr','ATR'],['entry','the signal candle close'],['acc','account size'],['risk','risk per trade'],['levg','leverage']];
+  if(lon)need.splice(1,1);else need.push(['ext',v.push==='up'?'the highest point of the push':'the lowest point of the push']);
+  for(const[k,n]of need)if(!(v[k]>0))todo.push('Enter '+n+'.');
+  const state=v.trend;if(!state)todo.push('Choose the TPO trend reading.');
+  let d=0;
+  if(lon){if(state==='up')d=1;else if(state==='down')d=-1;else if(state)no.push(state==='none'?'Both sides are broken, so London has no trend. London only trades a valid trend.':'Both sides are still valid, so the trend is undecided.')}
+  else{d=v.push==='up'?-1:1;if(state==='both')no.push('Both sides are still valid, so the session is undecided.');else if(state&&state!=='none')no.push('One side is still valid, so New York is trending. The POC fade needs no trend.')}
+  if(v.vah>0&&v.val>0&&v.vah<=v.val)todo.push('VAH must be above VAL. Check the levels.');
+  else if(!lon&&v.poc>0&&(v.poc>v.vah||v.poc<v.val))todo.push('The POC should sit between VAL and VAH. Check the levels.');
+  if(!v.timeok)(v.clock?no:todo).push(v.clock?v.timewhy:'Confirm the session time window.');
+  if(!v.lev)todo.push('Confirm the levels are from the previous 2 full days.');
+  if(!v.closed)todo.push('Wait for the 5-minute signal candle to close.');
+  if(!v.fresh)todo.push(lon?'Confirm this is a fresh breakout.':'Confirm this is the first close back inside.');
+  if(!v.flat)todo.push('Confirm no other trade is open. Only one at a time.');
+  if(v.count>=2)no.push('You have already taken 2 trades today.');
+  let t=null;const ok=k=>v[k]>0;
+  if(d&&ok('atr')&&ok('entry')&&ok('vah')&&ok('val')&&(lon||(ok('ext')&&ok('poc')))){
+    const e=v.entry,eps=1e-9;let stop,target;
+    if(lon){const edge=d>0?v.vah:v.val,past=(e-edge)*d;stop=edge-d*.5*v.atr;
+      if(past<=eps)no.push(`The candle has not closed ${d>0?'above VAH':'below VAL'}.`);
+      else if(past>1.5*v.atr+eps)no.push(`Too late: the close is ${f(past)} points past the level. The limit is ${f(1.5*v.atr)}.`);
+      target=e+d*3*(e-stop)*d}
+    else{stop=v.ext-d*.25*v.atr;target=v.poc;
+      if(d<0&&v.ext<=v.vah||d>0&&v.ext>=v.val)todo.push(d<0?'The highest point of the push should be above VAH.':'The lowest point of the push should be below VAL.');
+      if(e>v.vah||e<v.val)no.push('The candle has not closed back inside the value area.');
+      if((target-e)*d<=0)no.push('The POC is not on the profit side of your entry.')}
+    const r=(e-stop)*d;
+    if(r>0){
+      if(r<5-eps)no.push(`The stop is only ${f(r)} points away. The minimum is 5. Do not widen it.`);
+      if(ok('acc')&&ok('risk')&&ok('levg')){
+        const byRisk=v.risk/(r*100),byMargin=v.acc*.5*v.levg/(e*100),lots=Math.floor(Math.min(byRisk,byMargin)*100+1e-9)/100;
+        if(lots<.01)no.push('Even 0.01 lots is too big for your risk or margin limit.');
+        const rew=(target-e)*d;t={d,e,stop,target,r,rew,rr:rew/r,lots,usd:lots*100*r,win:lots*100*rew,margin:lots*100*e/v.levg,capped:byMargin<byRisk}}}
+    else if(!no.length)todo.push('The stop is on the wrong side of the entry. Check the prices.')}
+  return{verdict:no.length?'no':todo.length?'wait':'yes',no,todo,t,state,d}
+}
+// New York clock: entries 04:30-09:00 (London), 11:00-15:30 (New York)
+function clockCheck(setup,date){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
+  const m=+p.hour*60+ +p.minute,[a,b,o,c]=setup==='lon'?[270,540,180,570]:[660,930,570,960],day=!/Sat|Sun/.test(p.weekday),n=setup==='lon'?'London':'New York';
+  return{txt:`${p.weekday} ${p.hour}:${p.minute} in New York`,fri:p.weekday==='Fri',ok:day&&m>=a&&m<=b,why:!day?'It is the weekend.':m<o||m>=c?`The ${n} session is not open.`:m<a?`Still in the first 90 minutes of the ${n} session.`:`Too late: 30 minutes or less are left in the ${n} session.`}
+}
+/*END*/
+{
+const $=i=>document.getElementById(i),KEY='gold-checker-v1',T=['vah','poc','val','atr','entry','ext','acc','risk','levg'],B=['clock','timeok','lev','closed','fresh','flat'];
+const f=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=x=>'$'+Math.round(x).toLocaleString('en-US');
+const day=()=>new Date(Date.now()+6*36e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
+let sample=true,last=null;
+function read(){const v={setup:$('s-lon').checked?'lon':'ny',push:$('p-up').checked?'up':'dn',count:+$('count').value,trend:$('trend').value};T.forEach(k=>v[k]=num($(k).value));B.forEach(k=>v[k]=$(k).checked);const c=clockCheck(v.setup,new Date());$('now').textContent='('+c.txt+')';if(v.clock){v.timeok=c.ok;v.timewhy=c.why}v.fri=v.clock&&c.fri;return v}
+function draw(){
+  const v=read(),lon=v.setup==='lon',r=decide(v),t=r.t;last={v,r};
+  $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample;
+  $('extname').textContent=v.push==='up'?'Highest point of push':'Lowest point of push';
+  $('freshname').textContent=lon?'This is the first breakout, or price closed back inside the level since the last London trade':'This is the first 5-minute candle to close back inside after the push';
+  const w={yes:'Take it',no:'No trade',wait:'Not yet'}[r.verdict];$('word').textContent=w;$('word').style.setProperty('--c',`var(--${r.verdict})`);
+  const L=r.verdict==='yes'?['Every rule passes.'].concat(t.capped?[`Margin limits you to ${f(t.lots)} lots, so you risk less than planned.`]:[],t.rr<1?['The target is closer than the stop. The rules still allow it.']:[],v.fri?['It is Friday in New York. Close this before the market closes.']:[]):r.no.concat(r.todo);
+  $('why').replaceChildren(...L.map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
+  $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
+  const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]]).sort((a,b)=>b[1]-a[1]):[];
+  $('map').innerHTML=P.map(([a,b,k])=>`<div class="lv${k?' k':''}"><span>${a}${a==='Target'&&!lon?' (POC)':''}</span><span>${f(b)}</span></div>`).join('');
+  $('copy').hidden=!t;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';
+}
+function save(){const o={day:day(),sample,setup:$('s-lon').checked,push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+const ticks=()=>['closed','fresh','timeok','flat'].forEach(k=>$(k).checked=false);
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sample=false;T.concat(B).forEach(k=>{if(k in o)$(k).type==='checkbox'?$(k).checked=o[k]:$(k).value=o[k]});$(o.setup?'s-lon':'s-ny').checked=true;$(o.push?'p-up':'p-dn').checked=true;$('count').value=o.count;$('trend').value=o.trend||'';if(o.day!==day()){$('count').value='0';ticks();$('trend').value='';$('lev').checked=false;['entry','ext'].forEach(k=>$(k).value='')}}}catch(e){}
+document.addEventListener('input',e=>{$('said').textContent='';if(T.includes(e.target.id))sample=false;save();draw()});
+const go=()=>{sample=false;$('clock').checked=true;$('said').textContent='';save();draw()};
+$('next').onclick=()=>{ticks();['entry','ext'].forEach(k=>$(k).value='');go();$('entry').focus()};
+$('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','ext'].forEach(k=>$(k).value='');$('count').value='0';go();$('vah').focus()};
+$('copy').onclick=()=>{const{v,r}=last,t=r.t,s=[new Date().toLocaleDateString('en-AU'),v.setup==='lon'?'A (London)':'B (New York)',t.d>0?'Buy':'Sell',t.e.toFixed(2),t.stop.toFixed(2),t.target.toFixed(2),t.lots.toFixed(2),$('word').textContent].join('\t');const p=navigator.clipboard&&navigator.clipboard.writeText(s);if(p)p.then(()=>$('said').textContent='Copied',()=>$('said').textContent='Copy was blocked: '+s);else $('said').textContent=s};
+draw();setInterval(draw,20000);
+}
+</script>
+</body></html>
