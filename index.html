@@ -2,58 +2,115 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gold trade checker</title>
-<meta name="description" content="A checklist and position size calculator for three gold trading setups.">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:search" content="A trade checklist and position size calculator for three gold setups: a London trend breakout and a fade to the POC in London or New York. Shows which session is open in Sydney time, then you enter the levels, ATR and candle close, tick the checks, and it answers take it or no trade, with the stop, target, lot size and the rule that failed. Also called a trade planner or go/no-go checker.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#fff,#22272b);--ink:light-dark(#101315,#eef1f3);--soft:light-dark(#4b555c,#a9b4bb);--line:light-dark(#b4bec5,#3c454b);--no:light-dark(#c81e12,#ff6a5c);--yes:light-dark(#0b6e43,#4fd196);--wait:light-dark(#101315,#eef1f3)}
+/* Layout idea: Sydney session bar on top, four numbered steps on the left, one sticky verdict card on the right. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e4e7ea,#14171a);--panel:light-dark(#ffffff,#1d2226);--sunk:light-dark(#f0f2f4,#262c31);
+--ink:light-dark(#14181b,#eef1f3);--soft:light-dark(#505b63,#a7b2b9);--line:light-dark(#c5ccd2,#38414780);
+--gold:light-dark(#8a6508,#e3b94c);--goldbg:light-dark(#f6ecd0,#3a3016);
+--yes:light-dark(#0b6e43,#4fd196);--yesbg:light-dark(#dcf1e6,#143325);
+--no:light-dark(#c81e12,#ff7a6d);--nobg:light-dark(#fbe0dd,#3a1c19);
+--wait:light-dark(#8a5300,#f0b84a);--waitbg:light-dark(#fbebc9,#3a2d12);
+--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,#word{font-family:"Inter Tight",Inter,system-ui,sans-serif;line-height:1.1;margin:0}
-h1{font-size:24px}h2{font-size:19px;margin-bottom:12px}p{margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body);overflow-x:clip}
+h1,h2,h3,p{margin:0}h1,h2{text-wrap:balance}
 button,input,select{font:inherit;color:inherit}
-button{min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:transparent;border-radius:4px;cursor:pointer;font-weight:600}
+button{min-height:44px;padding:8px 16px;border:1px solid var(--ink);background:transparent;border-radius:6px;cursor:pointer;font-weight:600}
+button:hover{background:var(--sunk)}
 :focus-visible{outline:3px solid light-dark(#1b5fd0,#8fbaff);outline-offset:2px}
-main{max-width:1180px;margin:auto;padding:20px 16px 96px}
+main{max-width:1180px;margin:auto;padding:20px 16px 96px;display:grid;gap:16px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body><main>
-<style>
-header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}header h1{flex:1 1 220px}
-#sample{flex:1 1 100%;font-size:15px;color:var(--soft)}
+[hidden]{display:none!important}
+section{background:var(--panel);border-radius:10px;padding:20px;border:1px solid var(--line)}
+h2{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);font:600 14px/1 var(--mono)}
+.hint{font-size:14px;color:var(--soft);margin-top:8px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>div:first-child{flex:1 1 240px}
+h1{font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.sub{color:var(--soft);font-size:14px;margin-top:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{min-height:40px;padding:6px 14px;font-size:15px}
+#sample{font-size:15px;color:var(--soft);background:var(--goldbg);border-radius:8px;padding:10px 14px;margin-top:-4px}
+
+/* session bar */
+.bar{display:grid;gap:12px 16px;grid-template-columns:minmax(0,1fr);padding:14px 16px}
+@media(min-width:760px){.bar{grid-template-columns:200px minmax(0,1fr)}}
+.now .k{display:block;font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+.now b{font:600 20px/1.3 var(--mono);display:block}
+.sess{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.sc{border:1px solid var(--line);border-left-width:5px;border-radius:8px;padding:10px 14px;display:grid;gap:2px;background:var(--sunk)}
+.sc.open{border-left-color:var(--yes)}.sc.wait,.sc.late{border-left-color:var(--wait)}.sc.closed{border-left-color:var(--soft)}
+.sc .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600}
+.pill{font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;white-space:nowrap}
+.open .pill{background:var(--yesbg);color:var(--yes)}.wait .pill,.late .pill{background:var(--waitbg);color:var(--wait)}.closed .pill{background:var(--line);color:var(--soft)}
+.sc .t{font:500 14px/1.4 var(--mono)}.sc .nx{font-size:14px;color:var(--soft)}
+
+/* columns */
 .cols{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-@media(min-width:860px){.cols{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}.out{position:sticky;top:16px;align-self:start}.mini{display:none!important}main{padding-bottom:32px}}
-section{background:var(--panel);border-radius:6px;padding:20px}
-#word{font-size:clamp(40px,6vw,60px);font-weight:700;color:var(--c)}
-#why{margin:10px 0 0;padding-left:20px}#why li{margin:4px 0}
-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:18px 0 0;border-top:1px solid var(--line);padding-top:16px}
-dt{font-size:14px;color:var(--soft)}dd{margin:0;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
-#map{margin-top:18px}.lv{display:flex;justify-content:space-between;padding:7px 10px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums;font-size:15px}.lv.k{background:var(--ink);color:var(--panel);font-weight:600}
-.act{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.mini{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600}
-</style>
-<header><h1>Gold trade checker</h1><button id="fill" type="button">Fill example</button><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear form</button>
-<p id="sample">These are example numbers. Press Clear form to start your own.</p></header>
-<div class="cols">
-<section class="out" aria-live="polite"><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="save" type="button">Save this trade</button><span id="said" role="status"></span></div></section>
-<div class="form">
-<style>
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}.out{position:sticky;top:16px}.mini{display:none!important}main{padding-bottom:32px}}
 .form{display:grid;gap:16px}
-fieldset{border:0;margin:0 0 16px;padding:0}legend{font-weight:600;padding:0;margin-bottom:8px}
+fieldset{border:0;margin:0 0 16px;padding:0}fieldset:last-child{margin-bottom:0}legend{font-weight:600;padding:0;margin-bottom:8px}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.seg label{display:flex;align-items:center;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;cursor:pointer;gap:10px}
-.seg label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600}
+.seg label{display:flex;align-items:center;min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;cursor:pointer;gap:10px;background:var(--sunk)}
+.seg label:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:600;background:var(--panel)}
 .num{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:12px}
-.num label{font-size:15px;font-weight:500}.num input,.num select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 10px;font-size:17px;border:1px solid var(--line);border-radius:4px;background:var(--bg)}
+.num label{font-size:15px;font-weight:500}
+.num input,.num select{display:block;width:100%;min-height:46px;margin-top:4px;padding:8px 10px;font-size:17px;border:1px solid var(--line);border-radius:6px;background:var(--sunk);font-variant-numeric:tabular-nums}
+.num input:focus,.num select:focus{background:var(--panel)}
 .tick label{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
 input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2px 0 0;accent-color:var(--ink)}
-.hint{font-size:14px;color:var(--soft);margin-top:8px}[hidden]{display:none!important}
-</style>
-<section><h2>Setup</h2>
-<fieldset><legend>Which session?</legend><div class="seg"><label><input type="radio" name="setup" id="s-lon" value="lon">London trend breakout</label><label><input type="radio" name="setup" id="s-lonpoc" value="lonpoc">London fade to POC</label><label><input type="radio" name="setup" id="s-ny" value="ny" checked>New York fade to POC</label></div></fieldset>
+
+/* verdict */
+.out{border-top:6px solid var(--c,var(--ink))}
+.out .lbl{font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.06em}
+#word{font-size:clamp(40px,6vw,58px);font-weight:700;line-height:1.05;color:var(--c);margin:2px 0 4px;letter-spacing:-.01em}
+#why{margin:10px 0 0;padding-left:20px}#why li{margin:4px 0}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:18px 0 0;border-top:1px solid var(--line);padding-top:16px}
+dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 20px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+#map{margin-top:18px;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.lv{display:flex;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);font:500 15px/1.3 var(--mono)}.lv:first-child{border-top:0}
+.lv.k{background:var(--ink);color:var(--panel);font-weight:600}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:16px}
+#save{background:var(--ink);color:var(--panel)}#save:hover{background:var(--ink);opacity:.9}
+.mini{position:fixed;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--ink);color:var(--bg);font-weight:600}
+
+/* log */
+#log .top2{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}#log h2{margin:0}
+#stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.tr{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.tr>div:first-child{flex:1 1 300px}
+.tr b{font-weight:600}.tr small{display:block;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.res{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.res label{font-size:14px;font-weight:500;color:var(--soft)}
+.res input{width:120px;min-height:44px;margin-left:8px;padding:8px 10px;font:600 17px var(--body);border:1px solid var(--line);border-radius:6px;background:var(--sunk);font-variant-numeric:tabular-nums}
+.pos{color:var(--yes)!important}.neg{color:var(--no)!important}
+
+/* rules */
+#rules h2{margin-bottom:6px}
+.rl{margin:12px 0 0;padding-left:20px;font-size:15px;max-width:80ch}.rl li{margin:6px 0}
+#rtab table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+#rtab th,#rtab td{text-align:left;padding:8px 10px;border-top:1px solid var(--line);white-space:nowrap}
+#rtab th{font-size:13px;color:var(--soft);font-weight:500;border-top:0;text-transform:uppercase;letter-spacing:.04em}
+#rtab td:first-child{font-weight:600}#rtab td+td{font-family:var(--mono);font-size:14px}
+</style></head><body><main>
+<header class="top"><div><h1>Gold trade checker</h1><p class="sub">XAUUSD fades and breakouts from the 2-day volume profile. All times are Sydney time.</p></div>
+<div class="btns"><button id="fill" type="button">Fill example</button><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear form</button></div></header>
+<p id="sample">These are example numbers. Press Clear form to start your own.</p>
+
+<section class="bar" aria-label="Sessions in Sydney time"><div class="now"><span class="k">Sydney now</span><b id="nowsyd"></b></div><div class="sess" id="sess"></div></section>
+
+<div class="cols">
+<div class="form">
+<section><h2><span class="n">1</span>Session and trend</h2>
+<fieldset><legend>Which setup?</legend><div class="seg"><label><input type="radio" name="setup" id="s-lon" value="lon">London trend breakout</label><label><input type="radio" name="setup" id="s-lonpoc" value="lonpoc">London fade to POC</label><label><input type="radio" name="setup" id="s-ny" value="ny" checked>New York fade to POC</label></div></fieldset>
 <fieldset class="num"><legend>TPO trend check right now</legend><label>Which sides are still valid?<select id="trend"><option value="">Choose one</option><option value="none" selected>Neither: no trend</option><option value="up">Only the up side: uptrend</option><option value="down">Only the down side: downtrend</option><option value="both">Both: undecided</option></select></label></fieldset>
 <p class="hint" style="margin:-8px 0 16px">The up side breaks when price goes below the previous 30-minute block's low. The down side breaks when price goes above the previous block's high. Once broken, it stays broken for the session.</p>
 <fieldset id="pushbox"><legend>Where did price push?</legend><div class="seg"><label><input type="radio" name="push" id="p-up" value="up" checked>Above VAH (sell)</label><label><input type="radio" name="push" id="p-dn" value="dn">Below VAL (buy)</label></div></fieldset></section>
-<section><h2>Prices</h2><div class="num">
+
+<section><h2><span class="n">2</span>Levels and signal</h2><div class="num">
 <label>VAH<input id="vah" inputmode="decimal" value="4240" autocomplete="off"></label>
 <label>POC<input id="poc" inputmode="decimal" value="4215" autocomplete="off"></label>
 <label>VAL<input id="val" inputmode="decimal" value="4190" autocomplete="off"></label>
@@ -61,7 +118,8 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2
 <label>Signal candle close<input id="entry" inputmode="decimal" value="4238" autocomplete="off"></label>
 <label id="extbox"><span id="extname">Highest point of push</span><input id="ext" inputmode="decimal" value="4250" autocomplete="off"></label></div>
 <p class="hint">Use prices from the same XAUUSD chart. If your levels come from GC, shift them by the price gap first. ATR is a simple average (SMA), from the last completed candle.</p></section>
-<section class="tick"><h2>Checks</h2>
+
+<section class="tick"><h2><span class="n">3</span>Checks</h2>
 <label><input type="checkbox" id="clock">Check the session clock for me <span id="now" class="hint" style="margin:2px 0 0"></span></label>
 <label id="manbox"><input type="checkbox" id="timeok" checked>The first 90 minutes are over and more than 30 minutes are left in the session</label>
 <label><input type="checkbox" id="lev" checked>Levels come from the previous 2 full trading days, not today</label>
@@ -70,11 +128,21 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2
 <label><input type="checkbox" id="flat" checked>No other trade is open</label>
 <div class="num" style="margin-top:14px"><label>Trades already taken today<select id="count"><option value="0">0</option><option value="1">1</option><option value="2">2 or more</option></select></label></div>
 <p class="hint">The trading day starts at <span id="dstart"></span>.</p></section>
-<section><h2>Account</h2><div class="num">
+
+<section><h2><span class="n">4</span>Account</h2><div class="num">
 <label>Account size ($)<input id="acc" inputmode="decimal" value="5000" autocomplete="off"></label>
 <label>Risk per trade ($)<input id="risk" inputmode="decimal" value="100" autocomplete="off"></label>
 <label>Leverage (1 to)<input id="levg" inputmode="decimal" value="30" autocomplete="off"></label></div>
 <p class="hint">Lots are rounded down, use at most half the account as margin, and assume 1 lot is 100 oz. Checks your written rules only. The strategy is still being paper traded, so a yes is not a prediction. General information, not financial advice.</p></section>
+</div>
+
+<section class="out" aria-live="polite"><p class="lbl">Verdict</p><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="save" type="button">Save this trade</button><span id="said" role="status"></span></div></section>
+</div>
+
+<section id="log"><div class="top2"><h2>My trades</h2><button id="copylog" type="button">Copy all trades</button></div>
+<p class="hint" id="lognote" role="status"></p><dl id="stats"></dl><div id="rows" style="margin-top:16px"></div>
+<p class="hint">Saved in this browser only. Clearing your browser data deletes it, so copy your trades into a spreadsheet now and then.</p></section>
+
 <section id="rules"><h2>Rules and times (Sydney)</h2><p class="hint" id="rt" style="margin:0 0 10px"></p><div id="rtab" style="overflow-x:auto"></div>
 <ul class="rl"><li><b>Levels:</b> volume POC, VAH and VAL (70%) from the previous 2 full trading days. If they come from GC, shift them by the price gap.</li>
 <li><b>Trend check:</b> 30-minute blocks from the session open. The up side breaks when price trades below the last finished block's low. The down side breaks when price trades above its high. Wicks count, and once broken it stays broken for the session.</li>
@@ -85,21 +153,6 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2
 <li><b>Limits:</b> max 2 trades a day, one open at a time. No entries in the first 90 minutes or last 30 minutes of a session.</li>
 <li><b>Open trades:</b> don't close when the trend check breaks. Hold at most 48 hours, and be flat before the Friday close.</li>
 <li><b>Risk:</b> $100 on $5,000 while paper trading. London trades on Fridays are tagged for review but still follow the rules.</li></ul></section>
-</div></div>
-<style>#rules{margin-top:0}.rl{margin:12px 0 0;padding-left:20px;font-size:15px}.rl li{margin:6px 0}#rtab table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}#rtab th,#rtab td{text-align:left;padding:7px 10px;border-top:1px solid var(--line);white-space:nowrap}#rtab th{font-size:14px;color:var(--soft);font-weight:500;border-top:0}#rtab td:first-child{font-weight:600}</style>
-<!--rules-end-->
-<style>
-#log{margin-top:16px}#log .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}#log h2{margin:0}
-#stats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
-.tr{border-top:1px solid var(--line);padding:14px 0;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}.tr>div:first-child{flex:1 1 300px}
-.tr b{font-weight:600}.tr small{display:block;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
-.res{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.res label{font-size:14px;font-weight:500;color:var(--soft)}
-.res input{width:120px;min-height:44px;margin-left:8px;padding:8px 10px;font-size:17px;font-weight:600;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-variant-numeric:tabular-nums}
-.pos{color:var(--yes)!important}.neg{color:var(--no)!important}#save{background:var(--ink);color:var(--panel)}
-</style>
-<section id="log"><div class="top"><h2>My trades</h2><button id="copylog" type="button">Copy all trades</button></div>
-<p class="hint" id="lognote" role="status"></p><dl id="stats"></dl><div id="rows" style="margin-top:16px"></div>
-<p class="hint">Saved in this browser only. Clearing your browser data deletes it, so copy your trades into a spreadsheet now and then.</p></section>
 </main>
 <div class="mini"><span id="m1"></span><span id="m2"></span></div>
 <script>
@@ -168,21 +221,33 @@ function draw(){
   $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample&&!ex;if(ex)$('sample').textContent=ex;
   $('extname').textContent=v.push==='up'?'Highest point of push':'Lowest point of push';
   $('freshname').textContent=lon?'This is the first breakout, or price closed back inside the level since the last London trade':'This is the first 5-minute candle to close back inside after the push';
-  const w={yes:'Take it',no:'No trade',wait:'Not yet'}[r.verdict];$('word').textContent=w;$('word').style.setProperty('--c',`var(--${r.verdict})`);
+  const w={yes:'Take it',no:'No trade',wait:'Not yet'}[r.verdict];$('word').textContent=w;document.querySelector('.out').style.setProperty('--c',`var(--${r.verdict})`);
   const L=r.verdict==='yes'?['Every rule passes.'].concat(t.capped?[`Margin limits you to ${f(t.lots)} lots, so you risk less than planned.`]:[],v.fri?['It is Friday in New York. Close this before the market closes.']:[],v.setup!=='ny'&&nyFri()?['Friday London trade: it is tagged for your 60-trade review. London was weak on Fridays in the backtest, but the rules still say take it.']:[]):r.no.concat(r.todo);
   $('why').replaceChildren(...L.map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
   $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
   const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]]).sort((a,b)=>b[1]-a[1]):[];
   $('map').innerHTML=P.map(([a,b,k])=>`<div class="lv${k?' k':''}"><span>${a}${a==='Target'&&!lon?' (POC)':''}</span><span>${f(b)}</span></div>`).join('');
-  $('save').hidden=!t||t.lots<.01;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';drawRules();
+  $('save').hidden=!t||t.lots<.01;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';drawRules();drawBar();
 }
 const nyp=u=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date(u)).map(x=>[x.type,+x.value]));
 function sydAt(h,m){const[Y,M,D]=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date()).split('-').map(Number),want=Date.UTC(Y,M-1,D,h,m);let u=want;for(let i=0;i<3;i++){const p=nyp(u);u+=want-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}
   return new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(u)).replace(',','').replace(/ ([ap])m/i,(a,b)=>'\u00a0'+b+'m')}
 function drawRules(){const z=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value,s=sydAt;
-  $('dstart').textContent=s(18,0)+' Sydney time';
-  $('rt').textContent='All times are Sydney time ('+z+'), worked out for today. They move by an hour or so when daylight saving changes in Sydney or New York. The day shown is the Sydney day.';
-  $('rtab').innerHTML='<table><thead><tr><th>Setup</th><th>Session opens</th><th>Start trading</th><th>Last entry</th><th>Session closes</th></tr></thead><tbody>'+[['London trend and POC fade',3,0,4,30,9,0,9,30],['New York POC fade',9,30,11,0,15,30,16,0]].map(r=>`<tr><td>${r[0]}</td><td>${s(r[1],r[2])}</td><td>${s(r[3],r[4])}</td><td>${s(r[5],r[6])}</td><td>${s(r[7],r[8])}</td></tr>`).join('')+'</tbody></table>'}
+  const L0=sessInfo(SES[0]);$('dstart').textContent=sydFmt(nyInst(L0.ymd[0],L0.ymd[1],L0.ymd[2]-1,18,0))+' Sydney time, before the next London session';
+  $('rt').textContent='All times are Sydney time ('+z+'), worked out for today. They move by an hour or so when daylight saving changes in Sydney or New York. These are the next sessions, and the day shown is the Sydney day.';
+  $('rtab').innerHTML='<table><thead><tr><th>Setup</th><th>Session opens</th><th>Start trading</th><th>Last entry</th><th>Session closes</th></tr></thead><tbody>'+[['London trend and POC fade',SES[0]],['New York POC fade',SES[1]]].map(([n,x])=>{const t=sessInfo(x).t;return `<tr><td>${n}</td><td>${sydFmt(t[0])}</td><td>${sydFmt(t[1])}</td><td>${sydFmt(t[2])}</td><td>${sydFmt(t[3])}</td></tr>`}).join('')+'</tbody></table>'}
+const SES=[['London',[3,0],[4,30],[9,0],[9,30]],['New York',[9,30],[11,0],[15,30],[16,0]]];
+function nyInst(Y,M,D,h,m){const want=Date.UTC(Y,M-1,D,h,m);let u=want;for(let i=0;i<3;i++){const p=nyp(u);u+=want-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}return u}
+function sydFmt(u){return new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(u)).replace(',','').replace(/ ([ap])m/i,(a,b)=>'\u00a0'+b+'m')}
+function dur(ms){const m=Math.max(1,Math.round(ms/6e4)),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+'d '+h%24+'h':h?h+'h '+m%60+'m':m+'m'}
+function sessInfo(s){const now=Date.now(),[Y,M,D]=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date()).split('-').map(Number);
+  for(let k=0;k<8;k++){const d=new Date(Date.UTC(Y,M-1,D+k)),w=d.getUTCDay();if(w===0||w===6)continue;
+    const t=s.slice(1).map(([h,m])=>nyInst(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate(),h,m));if(t[3]<=now)continue;
+    const i=now<t[0]?0:now<t[1]?1:now<t[2]?2:3,st=['closed','wait','open','late'][i],nm=['Closed','Waiting','Entries open','No new entries'][i],lb=['Session opens','Entries start','Last entry','Session closes'][i],at=t[i===0?0:i===1?1:i===2?2:3];
+    return{st,nm,lb,at,t,left:at-now,ymd:[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()]}}}
+function drawBar(){const z=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value;
+  $('nowsyd').textContent=sydFmt(Date.now())+' '+z;
+  $('sess').innerHTML=SES.map(s=>{const r=sessInfo(s);return r?`<div class="sc ${r.st}"><div class="hd"><span>${s[0]}</span><span class="pill">${r.nm}</span></div><div class="t">Entries ${sydFmt(r.t[1])} to ${sydFmt(r.t[2])}</div><div class="nx">${r.lb} ${sydFmt(r.at)}, in ${dur(r.left)}</div></div>`:''}).join('')}
 function save(){const o={day:day(),sample,setup:setup(),push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const ticks=()=>['closed','fresh','timeok','flat'].forEach(k=>$(k).checked=false);
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sample=false;T.concat(B).forEach(k=>{if(k in o)$(k).type==='checkbox'?$(k).checked=o[k]:$(k).value=o[k]});$({lon:'s-lon',true:'s-lon',lonpoc:'s-lonpoc'}[o.setup]||'s-ny').checked=true;$(o.push?'p-up':'p-dn').checked=true;$('count').value=o.count;$('trend').value=o.trend||'';if(o.day!==day()){$('count').value='0';ticks();$('trend').value='';$('lev').checked=false;['entry','ext'].forEach(k=>$(k).value='')}}}catch(e){}
