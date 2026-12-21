@@ -69,13 +69,25 @@ input[type=checkbox],input[type=radio]{width:20px;height:20px;flex:none;margin:2
 <label><input type="checkbox" id="fresh" checked><span id="freshname"></span></label>
 <label><input type="checkbox" id="flat" checked>No other trade is open</label>
 <div class="num" style="margin-top:14px"><label>Trades already taken today<select id="count"><option value="0">0</option><option value="1">1</option><option value="2">2 or more</option></select></label></div>
-<p class="hint">The trading day starts at 18:00 New York time.</p></section>
+<p class="hint">The trading day starts at <span id="dstart"></span>.</p></section>
 <section><h2>Account</h2><div class="num">
 <label>Account size ($)<input id="acc" inputmode="decimal" value="5000" autocomplete="off"></label>
 <label>Risk per trade ($)<input id="risk" inputmode="decimal" value="100" autocomplete="off"></label>
 <label>Leverage (1 to)<input id="levg" inputmode="decimal" value="30" autocomplete="off"></label></div>
 <p class="hint">Lots are rounded down, use at most half the account as margin, and assume 1 lot is 100 oz. Checks your written rules only. The strategy is still being paper traded, so a yes is not a prediction. General information, not financial advice.</p></section>
+<section id="rules"><h2>Rules and times (Sydney)</h2><p class="hint" id="rt" style="margin:0 0 10px"></p><div id="rtab" style="overflow-x:auto"></div>
+<ul class="rl"><li><b>Levels:</b> volume POC, VAH and VAL (70%) from the previous 2 full trading days. If they come from GC, shift them by the price gap.</li>
+<li><b>Trend check:</b> 30-minute blocks from the session open. The up side breaks when price trades below the last finished block's low. The down side breaks when price trades above its high. Wicks count, and once broken it stays broken for the session.</li>
+<li><b>London trend breakout:</b> a 5-minute close beyond VAH or VAL in the trend direction. Skip it if the close is more than 1.5 ATR past the level. Stop 0.5 ATR inside the level, target 3R.</li>
+<li><b>Fade to POC</b> (London with no trend, and New York with no trend): price pushes outside value, then enter on the first 5-minute close back inside. Stop is the push extreme plus or minus 0.25 ATR. Target is the POC, and it must pay at least 1:1.</li>
+<li><b>New York:</b> fade only. No trend trades.</li>
+<li><b>ATR:</b> 15-minute, length 14, SMA, last finished candle. Minimum stop 5 points: skip the trade, never widen it.</li>
+<li><b>Limits:</b> max 2 trades a day, one open at a time. No entries in the first 90 minutes or last 30 minutes of a session.</li>
+<li><b>Open trades:</b> don't close when the trend check breaks. Hold at most 48 hours, and be flat before the Friday close.</li>
+<li><b>Risk:</b> $100 on $5,000 while paper trading. London trades on Fridays are tagged for review but still follow the rules.</li></ul></section>
 </div></div>
+<style>#rules{margin-top:0}.rl{margin:12px 0 0;padding-left:20px;font-size:15px}.rl li{margin:6px 0}#rtab table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}#rtab th,#rtab td{text-align:left;padding:7px 10px;border-top:1px solid var(--line);white-space:nowrap}#rtab th{font-size:14px;color:var(--soft);font-weight:500;border-top:0}#rtab td:first-child{font-weight:600}</style>
+<!--rules-end-->
 <style>
 #log{margin-top:16px}#log .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}#log h2{margin:0}
 #stats{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
@@ -140,7 +152,7 @@ function logStats(a){const d=a.filter(x=>x.result!==null);return{n:d.length,won:
 function clockCheck(setup,date){
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
   const m=+p.hour*60+ +p.minute,[a,b,o,c]=setup!=='ny'?[270,540,180,570]:[660,930,570,960],day=!/Sat|Sun/.test(p.weekday),n=setup!=='ny'?'London':'New York';
-  return{txt:`${p.weekday} ${p.hour}:${p.minute} in New York`,fri:p.weekday==='Fri',ok:day&&m>=a&&m<=b,why:!day?'It is the weekend.':m<o||m>=c?`The ${n} session is not open.`:m<a?`Still in the first 90 minutes of the ${n} session.`:`Too late: 30 minutes or less are left in the ${n} session.`}
+  return{txt:new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'}).format(date)+' in Sydney',fri:p.weekday==='Fri',ok:day&&m>=a&&m<=b,why:!day?'It is the weekend.':m<o||m>=c?`The ${n} session is not open.`:m<a?`Still in the first 90 minutes of the ${n} session.`:`Too late: 30 minutes or less are left in the ${n} session.`}
 }
 /*END*/
 {
@@ -162,8 +174,15 @@ function draw(){
   $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
   const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]]).sort((a,b)=>b[1]-a[1]):[];
   $('map').innerHTML=P.map(([a,b,k])=>`<div class="lv${k?' k':''}"><span>${a}${a==='Target'&&!lon?' (POC)':''}</span><span>${f(b)}</span></div>`).join('');
-  $('save').hidden=!t||t.lots<.01;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';
+  $('save').hidden=!t||t.lots<.01;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';drawRules();
 }
+const nyp=u=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',hourCycle:'h23'}).formatToParts(new Date(u)).map(x=>[x.type,+x.value]));
+function sydAt(h,m){const[Y,M,D]=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date()).split('-').map(Number),want=Date.UTC(Y,M-1,D,h,m);let u=want;for(let i=0;i<3;i++){const p=nyp(u);u+=want-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}
+  return new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(u)).replace(',','').replace(/ ([ap])m/i,(a,b)=>'\u00a0'+b+'m')}
+function drawRules(){const z=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value,s=sydAt;
+  $('dstart').textContent=s(18,0)+' Sydney time';
+  $('rt').textContent='All times are Sydney time ('+z+'), worked out for today. They move by an hour or so when daylight saving changes in Sydney or New York. The day shown is the Sydney day.';
+  $('rtab').innerHTML='<table><thead><tr><th>Setup</th><th>Session opens</th><th>Start trading</th><th>Last entry</th><th>Session closes</th></tr></thead><tbody>'+[['London trend and POC fade',3,0,4,30,9,0,9,30],['New York POC fade',9,30,11,0,15,30,16,0]].map(r=>`<tr><td>${r[0]}</td><td>${s(r[1],r[2])}</td><td>${s(r[3],r[4])}</td><td>${s(r[5],r[6])}</td><td>${s(r[7],r[8])}</td></tr>`).join('')+'</tbody></table>'}
 function save(){const o={day:day(),sample,setup:setup(),push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const ticks=()=>['closed','fresh','timeok','flat'].forEach(k=>$(k).checked=false);
 try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sample=false;T.concat(B).forEach(k=>{if(k in o)$(k).type==='checkbox'?$(k).checked=o[k]:$(k).value=o[k]});$({lon:'s-lon',true:'s-lon',lonpoc:'s-lonpoc'}[o.setup]||'s-ny').checked=true;$(o.push?'p-up':'p-dn').checked=true;$('count').value=o.count;$('trend').value=o.trend||'';if(o.day!==day()){$('count').value='0';ticks();$('trend').value='';$('lev').checked=false;['entry','ext'].forEach(k=>$(k).value='')}}}catch(e){}
