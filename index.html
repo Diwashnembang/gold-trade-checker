@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gold trade checker</title>
-<meta name="claude:search" content="A trade checklist and position size calculator for three gold setups: a London trend breakout and a fade to the POC in London or New York. Shows which session is open in Sydney time, then you enter the levels, ATR and candle close, tick the checks, and it answers take it or no trade, with the stop, target, lot size and the rule that failed. Also called a trade planner or go/no-go checker.">
+<meta name="claude:search" content="A trade checklist and position size calculator for gold. Version 5: follow a big London move, and fade a small New York poke back to the POC. Version 4: a London trend breakout and POC fades. Shows which session is open in Sydney time, then you enter the levels, ATR and candle close, tick the checks, and it answers take it or no trade, with the stop, target, lot size and the rule that failed. Also called a trade planner or go/no-go checker.">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* Layout idea: Sydney session bar on top, four numbered steps on the left, one sticky verdict card on the right. */
@@ -96,7 +96,7 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 20px/1.3 var(--mono);fo
 #rtab th{font-size:13px;color:var(--soft);font-weight:500;border-top:0;text-transform:uppercase;letter-spacing:.04em}
 #rtab td:first-child{font-weight:600}#rtab td+td{font-family:var(--mono);font-size:14px}
 </style></head><body><main>
-<header class="top"><div><h1>Gold trade checker</h1><p class="sub">XAUUSD fades and breakouts from the 2-day volume profile. All times are Sydney time.</p></div>
+<header class="top"><div><h1>Gold trade checker</h1><p class="sub">XAUUSD trades from the 2-day volume profile. All times are Sydney time.</p></div>
 <div class="btns"><button id="fill" type="button">Fill example</button><button id="next" type="button">Next trade</button><button id="clear" type="button">Clear form</button></div></header>
 <p id="sample">These are example numbers. Press Clear form to start your own.</p>
 
@@ -104,38 +104,40 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 20px/1.3 var(--mono);fo
 
 <div class="cols">
 <div class="form">
-<section><h2><span class="n">1</span>Session and trend</h2>
-<fieldset><legend>Which setup?</legend><div class="seg"><label><input type="radio" name="setup" id="s-lon" value="lon">London trend breakout</label><label><input type="radio" name="setup" id="s-lonpoc" value="lonpoc">London fade to POC</label><label><input type="radio" name="setup" id="s-ny" value="ny" checked>New York fade to POC</label></div></fieldset>
-<fieldset class="num"><legend>TPO trend check right now</legend><label>Which sides are still valid?<select id="trend"><option value="">Choose one</option><option value="none" selected>Neither: no trend</option><option value="up">Only the up side: uptrend</option><option value="down">Only the down side: downtrend</option><option value="both">Both: undecided</option></select></label></fieldset>
-<p class="hint" style="margin:-8px 0 16px">The up side breaks when price goes below the previous 30-minute block's low. The down side breaks when price goes above the previous block's high. Once broken, it stays broken for the session.</p>
+<section><h2><span class="n">1</span>Strategy and setup</h2>
+<fieldset><legend>Which version?</legend><div class="seg"><label><input type="radio" name="ver" id="ver5" value="5" checked>Version 5: London follow, New York fade</label><label><input type="radio" name="ver" id="ver4" value="4">Version 4 (locked)</label></div></fieldset>
+<fieldset><legend>Which setup?</legend><div class="seg" id="set5"><label><input type="radio" name="setup" id="s-v5lon" value="v5lon">London follow</label><label><input type="radio" name="setup" id="s-v5ny" value="v5ny" checked>New York fade to POC</label></div><div class="seg" id="set4"><label><input type="radio" name="setup" id="s-lon" value="lon">London trend breakout</label><label><input type="radio" name="setup" id="s-lonpoc" value="lonpoc">London fade to POC</label><label><input type="radio" name="setup" id="s-ny" value="ny">New York fade to POC</label></div></fieldset>
+<fieldset class="num" id="trendbox"><legend>TPO trend check right now</legend><label>Which sides are still valid?<select id="trend"><option value="">Choose one</option><option value="none" selected>Neither: no trend</option><option value="up">Only the up side: uptrend</option><option value="down">Only the down side: downtrend</option><option value="both">Both: undecided</option></select></label></fieldset>
+<p class="hint" id="trendhint" style="margin:-8px 0 16px">The up side breaks when price goes below the previous 30-minute block's low. The down side breaks when price goes above the previous block's high. Once broken, it stays broken for the session.</p>
+<p class="hint" id="lonhint" style="margin:0"></p>
 <fieldset id="pushbox"><legend>Where did price push?</legend><div class="seg"><label><input type="radio" name="push" id="p-up" value="up" checked>Above VAH (sell)</label><label><input type="radio" name="push" id="p-dn" value="dn">Below VAL (buy)</label></div></fieldset></section>
 
 <section><h2><span class="n">2</span>Levels and signal</h2><div class="num">
 <label>VAH<input id="vah" inputmode="decimal" value="4240" autocomplete="off"></label>
-<label>POC<input id="poc" inputmode="decimal" value="4215" autocomplete="off"></label>
+<label id="pocbox">POC<input id="poc" inputmode="decimal" value="4215" autocomplete="off"></label>
 <label>VAL<input id="val" inputmode="decimal" value="4190" autocomplete="off"></label>
-<label>ATR (15-minute, 14)<input id="atr" inputmode="decimal" value="6" autocomplete="off"></label>
-<label>Signal candle close<input id="entry" inputmode="decimal" value="4238" autocomplete="off"></label>
+<label id="atrbox">ATR (15-minute, 14)<input id="atr" inputmode="decimal" value="6" autocomplete="off"></label>
+<label><span id="entryname">Signal candle close</span><input id="entry" inputmode="decimal" value="4238" autocomplete="off"></label>
 <label>Current price <span class="opt">(optional)</span><input id="cur" inputmode="decimal" value="" autocomplete="off"></label>
 <label>Your entry fill <span class="opt">(optional)</span><input id="fillp" inputmode="decimal" value="" autocomplete="off"></label>
 <label id="extbox"><span id="extname">Highest point of push</span><input id="ext" inputmode="decimal" value="4250" autocomplete="off"></label></div>
-<p class="hint">The rules are checked on the signal candle close. Stop, target, risk to reward and lots use your entry fill if you enter one, otherwise the current price, otherwise the signal close. Use prices from the same XAUUSD chart. If your levels come from GC, shift them by the price gap first. ATR is a simple average (SMA), from the last completed candle.</p></section>
+<p class="hint" id="width"></p><p class="hint"><span id="sighint"></span> Stop, target, risk to reward and lots use your entry fill if you enter one, otherwise the current price, otherwise the price the rules were checked on. Use prices from the same XAUUSD chart. If your levels come from GC, shift them by the price gap first. ATR is a simple average (SMA), from the last completed candle.</p></section>
 
 <section class="tick"><h2><span class="n">3</span>Checks</h2>
 <label><input type="checkbox" id="clock">Check the session clock for me <span id="now" class="hint" style="margin:2px 0 0"></span></label>
-<label id="manbox"><input type="checkbox" id="timeok" checked>The first 90 minutes are over and more than 30 minutes are left in the session</label>
+<label id="manbox"><input type="checkbox" id="timeok" checked><span id="timename"></span></label>
 <label><input type="checkbox" id="lev" checked>Levels come from the previous 2 full trading days, not today</label>
-<label><input type="checkbox" id="closed" checked>The 5-minute signal candle has closed</label>
-<label><input type="checkbox" id="fresh" checked><span id="freshname"></span></label>
-<label><input type="checkbox" id="flat" checked>No other trade is open</label>
+<label id="closedbox"><input type="checkbox" id="closed" checked>The 5-minute signal candle has closed</label>
+<label id="freshbox"><input type="checkbox" id="fresh" checked><span id="freshname"></span></label>
+<label><input type="checkbox" id="flat" checked>No other trade is open in this version</label>
 <div class="num" style="margin-top:14px"><label>Trades already taken today<select id="count"><option value="0">0</option><option value="1">1</option><option value="2">2 or more</option></select></label></div>
 <p class="hint">The trading day starts at <span id="dstart"></span>.</p></section>
 
 <section><h2><span class="n">4</span>Account</h2><div class="num">
 <label>Account size ($)<input id="acc" inputmode="decimal" value="5000" autocomplete="off"></label>
-<label>Risk per trade ($)<input id="risk" inputmode="decimal" value="100" autocomplete="off"></label>
-<label>Leverage (1 to)<input id="levg" inputmode="decimal" value="30" autocomplete="off"></label></div>
-<p class="hint">Lots are rounded down, use at most half the account as margin, and assume 1 lot is 100 oz. Checks your written rules only. The strategy is still being paper traded, so a yes is not a prediction. General information, not financial advice.</p></section>
+<label>Risk per trade ($)<input id="risk" inputmode="decimal" value="75" autocomplete="off"></label>
+<label>Leverage (1 to)<input id="levg" inputmode="decimal" value="20" autocomplete="off"></label></div>
+<p class="hint">Lots are rounded down and assume 1 lot is 100 oz. <span id="acchint"></span> Checks your written rules only. The strategy is still being paper traded, so a yes is not a prediction. General information, not financial advice.</p></section>
 </div>
 
 <section class="out" aria-live="polite"><p class="lbl">Verdict</p><p id="word">Checking</p><ul id="why"></ul><dl id="ticket"></dl><div id="map"></div><div class="act"><button id="save" type="button">Save this trade</button><span id="said" role="status"></span></div></section>
@@ -146,7 +148,16 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 20px/1.3 var(--mono);fo
 <p class="hint">Saved in this browser only. Clearing your browser data deletes it, so copy your trades into a spreadsheet now and then.</p></section>
 
 <section id="rules"><h2>Rules and times (Sydney)</h2><p class="hint" id="rt" style="margin:0 0 10px"></p><div id="rtab" style="overflow-x:auto"></div>
-<ul class="rl"><li><b>Levels:</b> volume POC, VAH and VAL (70%) from the previous 2 full trading days. If they come from GC, shift them by the price gap.</li>
+<ul class="rl" id="rl5"><li><b>Levels:</b> volume POC, VAH and VAL (70%) from the previous 2 full trading days. If they come from GC, shift them by the price gap. Width is VAH minus VAL.</li>
+<li><b>London follow:</b> check the price once, at 3:30 am New York time. If it is already 25% of the width or more above VAH, buy at market. If it is 25% or more below VAL, sell. Stop at the value edge (VAH for a buy, VAL for a sell), target 2R. If price only gets there later, skip it.</li>
+<li><b>New York fade:</b> a 5-minute candle closes outside value, then enter on the first 5-minute close back inside. The poke must stay under 25% of the width, and there must be no trend. Stop is the furthest point of the poke plus or minus 0.25 ATR. Target is the POC, and it must pay at least 1:1.</li>
+<li><b>Trend check (New York):</b> 30-minute blocks from the session open. The up side breaks when price trades below the last finished block's low. The down side breaks when price trades above its high. Wicks count. No trend means both sides are broken.</li>
+<li><b>ATR:</b> 15-minute, length 14, SMA, last finished candle. Minimum stop 5 points: skip the trade, never widen it.</li>
+<li><b>Limits:</b> max 2 trades a day, one open at a time. New York has no entries in the first 90 minutes or last 30 minutes.</li>
+<li><b>Open trades:</b> leave the stop and target alone, and close after 48 hours. The backtest held some trades over the weekend, so check your prop firm's rule before Friday's close.</li>
+<li><b>Risk on $5,000:</b> $75 in a challenge, $50 once funded. Keep margin under 90% of the account.</li>
+<li><b>Status:</b> paper trading only. These rules were picked using the same 3 years they were tested on.</li></ul>
+<ul class="rl" id="rl4"><li><b>Levels:</b> volume POC, VAH and VAL (70%) from the previous 2 full trading days. If they come from GC, shift them by the price gap.</li>
 <li><b>Trend check:</b> 30-minute blocks from the session open. The up side breaks when price trades below the last finished block's low. The down side breaks when price trades above its high. Wicks count, and once broken it stays broken for the session.</li>
 <li><b>London trend breakout:</b> a 5-minute close beyond VAH or VAL in the trend direction. Skip it if the close is more than 1.5 ATR past the level. Stop 0.5 ATR inside the level, target 3R.</li>
 <li><b>Fade to POC</b> (London with no trend, and New York with no trend): a 5-minute candle closes outside value (a wick alone doesn't count), then enter on the first 5-minute close back inside. That candle is green for a buy and red for a sell. Stop is the push extreme (the furthest point from the first close outside up to and including the signal candle) plus or minus 0.25 ATR. Target is the POC, and it must pay at least 1:1.</li>
@@ -161,33 +172,37 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 20px/1.3 var(--mono);fo
 /*LOGIC*/
 function num(s){s=String(s==null?'':s).replace(/[,\s$]/g,'');return s===''||!isFinite(s)?NaN:+s}
 function decide(v){
-  const no=[],todo=[],f=x=>x.toFixed(2),lon=v.setup==='lon';
-  const need=[['vah','VAH'],['poc','POC'],['val','VAL'],['atr','ATR'],['entry','the signal candle close'],['acc','account size'],['risk','risk per trade'],['levg','leverage']];
-  if(lon)need.splice(1,1);else need.push(['ext',v.push==='up'?'the highest point of the push':'the lowest point of the push']);
+  const no=[],todo=[],f=x=>x.toFixed(2),fol=v.setup==='v5lon',v5=/^v5/.test(v.setup),lon=v.setup==='lon'||fol;
+  const need=[['vah','VAH'],['poc','POC'],['val','VAL'],['atr','ATR'],['entry',fol?'the price at the London check':'the signal candle close'],['acc','account size'],['risk','risk per trade'],['levg','leverage']];
+  if(fol)need.splice(0,4,['vah','VAH'],['val','VAL']);else if(lon)need.splice(1,1);else need.push(['ext',v.push==='up'?'the highest point of the push':'the lowest point of the push']);
   for(const[k,n]of need)if(!(v[k]>0))todo.push('Enter '+n+'.');
-  const state=v.trend;if(!state)todo.push('Choose the TPO trend reading.');
-  let d=0;
-  if(lon){if(state==='up')d=1;else if(state==='down')d=-1;else if(state)no.push(state==='none'?'Both sides are broken, so London has no trend, so no breakout trade. Check the London fade to POC instead.':'Both sides are still valid, so the trend is undecided.')}
+  const state=fol?'none':v.trend;if(!state)todo.push('Choose the TPO trend reading.');
+  const W=v.vah-v.val;let d=0,run=null;
+  if(fol){if(W>0&&v.entry>0){d=v.entry>v.vah?1:v.entry<v.val?-1:0;run=d?(v.entry-(d>0?v.vah:v.val))*d/W:0;
+    if(run<.25-1e-9){no.push(d?`Only ${(run*100).toFixed(1)}% outside value, so no London trade today.`:'Price is inside value, so no London trade today.',`It must be at ${f(v.vah+.25*W)} or higher, or ${f(v.val-.25*W)} or lower.`)}}}
+  else if(lon){if(state==='up')d=1;else if(state==='down')d=-1;else if(state)no.push(state==='none'?'Both sides are broken, so London has no trend, so no breakout trade. Check the London fade to POC instead.':'Both sides are still valid, so the trend is undecided.')}
   else{d=v.push==='up'?-1:1;if(state==='both')no.push('Both sides are still valid, so the session is undecided.');else if(state&&state!=='none')no.push('One side is still valid, so '+(v.setup==='lonpoc'?'London':'New York')+' is trending. The POC fade needs no trend.')}
   if(v.vah>0&&v.val>0&&v.vah<=v.val)todo.push('VAH must be above VAL. Check the levels.');
   else if(!lon&&v.poc>0&&(v.poc>v.vah||v.poc<v.val))todo.push('The POC should sit between VAL and VAH. Check the levels.');
-  if(v.atr>0&&v.entry>0&&v.atr>v.entry*.02)todo.push('The ATR looks far too high for a 15-minute chart. Check it.');
+  if(!fol&&v.atr>0&&v.entry>0&&v.atr>v.entry*.02)todo.push('The ATR looks far too high for a 15-minute chart. Check it.');
   if(!v.timeok)(v.clock?no:todo).push(v.clock?v.timewhy:'Confirm the session time window.');
   if(!v.lev)todo.push('Confirm the levels are from the previous 2 full days.');
-  if(!v.closed)todo.push('Wait for the 5-minute signal candle to close.');
-  if(!v.fresh)todo.push(lon?'Confirm this is a fresh breakout.':'Confirm this is the first close back inside.');
+  if(!fol&&!v.closed)todo.push('Wait for the 5-minute signal candle to close.');
+  if(!fol&&!v.fresh)todo.push(lon?'Confirm this is a fresh breakout.':'Confirm this is the first close back inside.');
   if(!v.flat&&!v.open)todo.push('Confirm no other trade is open. Only one at a time.');
   if(v.open)todo.push('You have an open trade in My trades. Record its result first.');
   if(v.count>=2)no.push('You have already taken 2 trades today.');
   let t=null;const ok=k=>v[k]>0;
-  if(d&&ok('atr')&&ok('entry')&&ok('vah')&&ok('val')&&(lon||(ok('ext')&&ok('poc')))){
+  if(d&&(fol||ok('atr'))&&ok('entry')&&ok('vah')&&ok('val')&&(lon||(ok('ext')&&ok('poc')))){
     const sc=v.entry,e=v.fillp>0?v.fillp:v.cur>0?v.cur:sc,eps=1e-9;let stop,target;
-    if(lon){const edge=d>0?v.vah:v.val,past=(sc-edge)*d;stop=edge-d*.5*v.atr;
+    if(fol){stop=d>0?v.vah:v.val;target=e+d*2*(e-stop)*d}
+    else if(lon){const edge=d>0?v.vah:v.val,past=(sc-edge)*d;stop=edge-d*.5*v.atr;
       if(past<=eps)no.push(`The candle has not closed ${d>0?'above VAH':'below VAL'}.`);
       else if(past>1.5*v.atr+eps)no.push(`Too late: the close is ${f(past)} points past the level. The limit is ${f(1.5*v.atr)}.`);
       target=e+d*3*(e-stop)*d}
     else{stop=v.ext-d*.25*v.atr;target=v.poc;
       if(d<0&&v.ext<=v.vah||d>0&&v.ext>=v.val)todo.push(d<0?'The highest point of the push should be above VAH.':'The lowest point of the push should be below VAL.');
+      if(v5&&W>0){run=(d<0?v.ext-v.vah:v.val-v.ext)/W;if(run>=.25-1e-9)no.push(`The poke went ${Math.round(run*100)}% of the width outside value. Skip the fade at 25% or more.`)}
       if(sc>v.vah||sc<v.val)no.push('The candle has not closed back inside the value area.');
       const w=(target-e)*d,k=(e-stop)*d;if(w<=0)no.push('The POC is not on the profit side of your entry.');
       else if(k>0&&w<k-eps)no.push(`You would risk ${f(k)} points to make ${f(w)}. The target must be at least as far away as the stop.`)}
@@ -195,39 +210,48 @@ function decide(v){
     if(r>0){
       if(r<5-eps)no.push(`The stop is only ${f(r)} points away. The minimum is 5. Do not widen it.`);
       if(ok('acc')&&ok('risk')&&ok('levg')){
-        const byRisk=v.risk/(r*100),byMargin=v.acc*.5*v.levg/(e*100),lots=Math.floor(Math.min(byRisk,byMargin)*100+1e-9)/100;
+        const byRisk=v.risk/(r*100),byMargin=v.acc*(v5?.9:.5)*v.levg/(e*100),lots=Math.floor(Math.min(byRisk,byMargin)*100+1e-9)/100;
         if(lots<.01)no.push('Even 0.01 lots is too big for your risk or margin limit.');
         const rew=(target-e)*d,gap=(e-sc)*d;t={d,e,sc,gap,src:v.fillp>0?'fill':v.cur>0?'current':'close',stop,target,r,rew,rr:rew/r,lots,usd:lots*100*r,win:lots*100*rew,margin:lots*100*e/v.levg,capped:byMargin<byRisk}}}
     else if(!no.length)todo.push('The stop is on the wrong side of the entry. Check the prices.')}
-  return{verdict:no.length?'no':todo.length?'wait':'yes',no,todo,t,state,d}
+  return{verdict:no.length?'no':todo.length?'wait':'yes',no,todo,t,state,d,run}
 }
 function closeResult(x,p){return Math.round((p-x.e)*x.d*x.lots*1e4)/100}
 function logStats(a){const d=a.filter(x=>x.result!==null);return{n:d.length,won:d.filter(x=>x.result>0).length,total:d.reduce((p,x)=>p+x.result,0)}}
-// New York clock: entries 04:30-09:00 (both London setups), 11:00-15:30 (New York)
+// New York clock: 03:30 check with 10 minutes to enter (V5 London), 04:30-09:00 (V4 London), 11:00-15:30 (New York)
 function clockCheck(setup,date){
   const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(date).map(x=>[x.type,x.value]));
-  const m=+p.hour*60+ +p.minute,[a,b,o,c]=setup!=='ny'?[270,540,180,570]:[660,930,570,960],day=!/Sat|Sun/.test(p.weekday),n=setup!=='ny'?'London':'New York';
-  return{txt:new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'}).format(date)+' in Sydney',fri:p.weekday==='Fri',ok:day&&m>=a&&m<=b,why:!day?'It is the weekend.':m<o||m>=c?`The ${n} session is not open.`:m<a?`Still in the first 90 minutes of the ${n} session.`:`Too late: 30 minutes or less are left in the ${n} session.`}
+  const m=+p.hour*60+ +p.minute,fol=setup==='v5lon',ny=setup==='ny'||setup==='v5ny',[a,b,o,c]=fol?[210,220,180,570]:ny?[660,930,570,960]:[270,540,180,570],day=!/Sat|Sun/.test(p.weekday),n=ny?'New York':'London';
+  return{txt:new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'}).format(date)+' in Sydney',fri:p.weekday==='Fri',ok:day&&m>=a&&m<=b,why:!day?'It is the weekend.':m<o||m>=c?`The ${n} session is not open.`:fol?(m<a?'Too early: the London check is at 3:30 am New York time.':'Too late: the London check has passed. If price gets there later, skip it and write it down.'):m<a?`Still in the first 90 minutes of the ${n} session.`:`Too late: 30 minutes or less are left in the ${n} session.`}
 }
 /*END*/
 {
-const $=i=>document.getElementById(i),KEY='gold-checker-v1',T=['vah','poc','val','atr','entry','cur','fillp','ext','acc','risk','levg'],B=['clock','timeok','lev','closed','fresh','flat'];
+const $=i=>document.getElementById(i),KEY='gold-checker-v1',RK={5:['75','20'],4:['100','30']},T=['vah','poc','val','atr','entry','cur','fillp','ext','acc','risk','levg'],B=['clock','timeok','lev','closed','fresh','flat'];
 const f=x=>x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),usd=x=>'$'+Math.round(x).toLocaleString('en-US');
 const day=()=>new Date(Date.now()+6*36e5).toLocaleDateString('en-CA',{timeZone:'America/New_York'});
 let sample=true,last=null,ex='',exi=0;
-const EX=[['New York sell','Take it','s-ny','p-up','none',4238,4250],['London breakout buy','Take it','s-lon','p-up','up',4243,4250],['London fade to POC, buy','Take it','s-lonpoc','p-dn','none',4192,4180],['New York sell with a stop that is too far','No trade','s-ny','p-up','none',4238,4265]];
-const setup=()=>$('s-lon').checked?'lon':$('s-lonpoc').checked?'lonpoc':'ny';
+const V4L=[4240,4215,4190],V5L=[4030,4000,3970],EX=[['London follow, buy','Take it','s-v5lon','p-up','',4050,'',V5L],['New York sell after a small poke','Take it','s-v5ny','p-up','none',4027,4036,V5L],['London price only 13% outside value','No trade','s-v5lon','p-up','',4038,'',V5L],['New York sell after a poke that ran too far','No trade','s-v5ny','p-up','none',4027,4046,V5L],['Version 4 New York sell','Take it','s-ny','p-up','none',4238,4250,V4L],['Version 4 London breakout buy','Take it','s-lon','p-up','up',4243,4250,V4L],['Version 4 London fade to POC, buy','Take it','s-lonpoc','p-dn','none',4192,4180,V4L],['Version 4 New York sell with a stop that is too far','No trade','s-ny','p-up','none',4238,4265,V4L]];
+const setup=()=>document.querySelector('input[name=setup]:checked').value,verOf=x=>/^v5/.test(x)?5:4,ver=()=>verOf(setup());
+function pick(id){$(id).checked=true;$('ver'+ver()).checked=true}
+function useVer(n){RK[ver()]=[$('risk').value,$('levg').value];pick(n===5?'s-v5lon':'s-ny');[$('risk').value,$('levg').value]=RK[n];$('count').value=todayCount();$('flat').checked=!openTrade()}
 function read(){const v={setup:setup(),push:$('p-up').checked?'up':'dn',count:+$('count').value,trend:$('trend').value};T.forEach(k=>v[k]=num($(k).value));B.forEach(k=>v[k]=$(k).checked);const c=clockCheck(v.setup,new Date());$('now').textContent='('+c.txt+')';if(v.clock){v.timeok=c.ok;v.timewhy=c.why}v.fri=v.clock&&c.fri;v.open=openTrade();return v}
 function draw(){
-  const v=read(),lon=v.setup==='lon',r=decide(v),t=r.t;last={v,r};
+  const v=read(),fol=v.setup==='v5lon',v5=ver()===5,lon=v.setup==='lon'||fol,r=decide(v),t=r.t,W=v.vah-v.val;last={v,r};
+  $('ver'+ver()).checked=true;$('set5').hidden=$('rl5').hidden=!v5;$('set4').hidden=$('rl4').hidden=v5;
+  for(const k of['trendbox','trendhint','pocbox','atrbox','closedbox','freshbox'])$(k).hidden=fol;$('lonhint').hidden=!fol;
+  $('lonhint').textContent='Check the price once, at '+sydAt(3,30)+' Sydney time. There is no signal candle to wait for.';
+  $('entryname').textContent=fol?'Price at the London check':'Signal candle close';$('sighint').textContent=fol?'The 25% rule is checked on this price.':'The rules are checked on the signal candle close.';
+  $('timename').textContent=fol?'It is the London check time now (3:30 am New York)':'The first 90 minutes are over and more than 30 minutes are left in the session';
+  $('width').hidden=!(v5&&W>0);$('width').textContent=v5&&W>0?`Width ${f(W)}. The 25% lines are ${f(v.vah+W/4)} and ${f(v.val-W/4)}.`:'';
+  $('acchint').textContent=v5?'Margin is kept under 90% of the account.':'Margin is kept to half the account.';
   $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample&&!ex;if(ex)$('sample').textContent=ex;
   $('extname').textContent=v.push==='up'?'Highest point of push':'Lowest point of push';
   $('freshname').textContent=lon?'This is the first breakout, or price closed back inside the level since the last London trade':'This is the first 5-minute candle to close back inside after a 5-minute close outside value';
   const w={yes:'Take it',no:'No trade',wait:'Not yet'}[r.verdict];$('word').textContent=w;document.querySelector('.out').style.setProperty('--c',`var(--${r.verdict})`);
-  const L=r.verdict==='yes'?['Every rule passes.'].concat(t.capped?[`Margin limits you to ${f(t.lots)} lots, so you risk less than planned.`]:[],t.src!=='close'&&Math.abs(t.gap)>1e-9?[`Entry is ${f(Math.abs(t.gap))} points ${t.gap>0?'worse':'better'} than the signal close (${f(t.sc)}).`+(t.gap>.25*v.atr?' The backtest entered right at the close, and entering late cut its profit a lot. Consider skipping.':'')]:[],v.fri?['It is Friday in New York. Close this before the market closes.']:[],v.setup!=='ny'&&nyFri()?['Friday London trade: it is tagged for your 60-trade review. London was weak on Fridays in the backtest, but the rules still say take it.']:[]):r.no.concat(r.todo);
+  const L=r.verdict==='yes'?['Every rule passes.'].concat(t.capped?[`Margin limits you to ${f(t.lots)} lots, so you risk less than planned.`]:[],t.src!=='close'&&Math.abs(t.gap)>1e-9?[`Entry is ${f(Math.abs(t.gap))} points ${t.gap>0?'worse':'better'} than the ${fol?'check price':'signal close'} (${f(t.sc)}).`+(t.gap>.25*v.atr?' The backtest entered right at the close, and entering late cut its profit a lot. Consider skipping.':'')]:[],v.fri?[v5?"It is Friday in New York. Check your prop firm's weekend rule before the market closes.":'It is Friday in New York. Close this before the market closes.']:[],(v.setup==='lon'||v.setup==='lonpoc')&&nyFri()?['Friday London trade: it is tagged for your 60-trade review. London was weak on Fridays in the backtest, but the rules still say take it.']:[]):r.no.concat(r.todo);
   $('why').replaceChildren(...L.map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
-  $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Entry ('+{fill:'your fill',current:'current price',close:'signal close'}[t.src]+')',f(t.e)],['Signal close',f(t.sc)],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
-  const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]]).sort((a,b)=>b[1]-a[1]):[];
+  $('ticket').innerHTML=t?[['Order',t.d>0?'Buy':'Sell'],['Entry ('+{fill:'your fill',current:'current price',close:fol?'check price':'signal close'}[t.src]+')',f(t.e)],[fol?'Check price':'Signal close',f(t.sc)],['Lots',t.lots<.01?'None':f(t.lots)],['Stop',f(t.stop)],['Target',f(t.target)],['Stop distance',f(t.r)+' pts'],['Risk to reward',t.rew>0?'1 : '+t.rr.toFixed(1):'None'],['You lose, about',usd(t.usd)],['You make, about',t.win>0?usd(t.win):'None'],['Margin used',usd(t.margin)],['Cost share of risk',Math.round(51/t.r)+'%']].concat(v5&&r.run!==null?[['Outside value by',Math.round(r.run*100)+'% of width']]:[]).map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''):'';
+  const P=t?[['Target',t.target,1],['Entry',t.e,1],['Stop',t.stop,1],['VAH',v.vah],['VAL',v.val]].concat(lon?[]:[['Push',v.ext]],v5&&W>0?[['25% line, up',v.vah+W/4],['25% line, down',v.val-W/4]]:[]).sort((a,b)=>b[1]-a[1]):[];
   $('map').innerHTML=P.map(([a,b,k])=>`<div class="lv${k?' k':''}"><span>${a}${a==='Target'&&!lon?' (POC)':''}</span><span>${f(b)}</span></div>`).join('');
   $('save').hidden=!t||t.lots<.01;$('m1').textContent=w;$('m2').textContent=r.verdict==='yes'?`${t.d>0?'Buy':'Sell'} ${f(t.lots)} lots`:L[0]||'';drawRules();drawBar();
 }
@@ -235,10 +259,10 @@ const nyp=u=>Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Ameri
 function sydAt(h,m){const[Y,M,D]=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York'}).format(new Date()).split('-').map(Number),want=Date.UTC(Y,M-1,D,h,m);let u=want;for(let i=0;i<3;i++){const p=nyp(u);u+=want-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}
   return new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(u)).replace(',','').replace(/ ([ap])m/i,(a,b)=>'\u00a0'+b+'m')}
 function drawRules(){const z=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value,s=sydAt;
-  const L0=sessInfo(SES[0]);$('dstart').textContent=sydFmt(nyInst(L0.ymd[0],L0.ymd[1],L0.ymd[2]-1,18,0))+' Sydney time, before the next London session';
+  const S=ver()===5?SES5:SES,L0=sessInfo(S[0]);$('dstart').textContent=sydFmt(nyInst(L0.ymd[0],L0.ymd[1],L0.ymd[2]-1,18,0))+' Sydney time, before the next London session';
   $('rt').textContent='All times are Sydney time ('+z+'), worked out for today. They move by an hour or so when daylight saving changes in Sydney or New York. These are the next sessions, and the day shown is the Sydney day.';
-  $('rtab').innerHTML='<table><thead><tr><th>Setup</th><th>Session opens</th><th>Start trading</th><th>Last entry</th><th>Session closes</th></tr></thead><tbody>'+[['London trend and POC fade',SES[0]],['New York POC fade',SES[1]]].map(([n,x])=>{const t=sessInfo(x).t;return `<tr><td>${n}</td><td>${sydFmt(t[0])}</td><td>${sydFmt(t[1])}</td><td>${sydFmt(t[2])}</td><td>${sydFmt(t[3])}</td></tr>`}).join('')+'</tbody></table>'}
-const SES=[['London',[3,0],[4,30],[9,0],[9,30]],['New York',[9,30],[11,0],[15,30],[16,0]]];
+  $('rtab').innerHTML='<table><thead><tr><th>Setup</th><th>Session opens</th><th>Start trading</th><th>Last entry</th><th>Session closes</th></tr></thead><tbody>'+[[ver()===5?'London follow':'London trend and POC fade',S[0]],['New York POC fade',S[1]]].map(([n,x])=>{const t=sessInfo(x).t;return `<tr><td>${n}</td><td>${sydFmt(t[0])}</td><td>${sydFmt(t[1])}</td><td>${sydFmt(t[2])}</td><td>${sydFmt(t[3])}</td></tr>`}).join('')+'</tbody></table>'}
+const SES=[['London',[3,0],[4,30],[9,0],[9,30]],['New York',[9,30],[11,0],[15,30],[16,0]]],SES5=[['London follow',[3,0],[3,30],[3,40],[9,30]],SES[1]];
 function nyInst(Y,M,D,h,m){const want=Date.UTC(Y,M-1,D,h,m);let u=want;for(let i=0;i<3;i++){const p=nyp(u);u+=want-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)}return u}
 function sydFmt(u){return new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',weekday:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(u)).replace(',','').replace(/ ([ap])m/i,(a,b)=>'\u00a0'+b+'m')}
 function dur(ms){const m=Math.max(1,Math.round(ms/6e4)),h=Math.floor(m/60),d=Math.floor(h/24);return d?d+'d '+h%24+'h':h?h+'h '+m%60+'m':m+'m'}
@@ -249,43 +273,44 @@ function sessInfo(s){const now=Date.now(),[Y,M,D]=new Intl.DateTimeFormat('en-CA
     return{st,nm,lb,at,t,left:at-now,ymd:[d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate()]}}}
 function drawBar(){const z=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value;
   $('nowsyd').textContent=sydFmt(Date.now())+' '+z;
-  $('sess').innerHTML=SES.map(s=>{const r=sessInfo(s);return r?`<div class="sc ${r.st}"><div class="hd"><span>${s[0]}</span><span class="pill">${r.nm}</span></div><div class="t">Entries ${sydFmt(r.t[1])} to ${sydFmt(r.t[2])}</div><div class="nx">${r.lb} ${sydFmt(r.at)}, in ${dur(r.left)}</div></div>`:''}).join('')}
-function save(){const o={day:day(),sample,setup:setup(),push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  $('sess').innerHTML=(ver()===5?SES5:SES).map(s=>{const r=sessInfo(s);return r?`<div class="sc ${r.st}"><div class="hd"><span>${s[0]}</span><span class="pill">${r.nm}</span></div><div class="t">Entries ${sydFmt(r.t[1])} to ${sydFmt(r.t[2])}</div><div class="nx">${r.lb} ${sydFmt(r.at)}, in ${dur(r.left)}</div></div>`:''}).join('')}
+function save(){RK[ver()]=[$('risk').value,$('levg').value];const o={rk:RK,day:day(),sample,setup:setup(),push:$('p-up').checked,count:$('count').value,trend:$('trend').value};T.concat(B).forEach(k=>o[k]=$(k).type==='checkbox'?$(k).checked:$(k).value);try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
 const ticks=()=>['closed','fresh','timeok','flat'].forEach(k=>$(k).checked=false);
-try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sample=false;T.concat(B).forEach(k=>{if(k in o)$(k).type==='checkbox'?$(k).checked=o[k]:$(k).value=o[k]});$({lon:'s-lon',true:'s-lon',lonpoc:'s-lonpoc'}[o.setup]||'s-ny').checked=true;$(o.push?'p-up':'p-dn').checked=true;$('count').value=o.count;$('trend').value=o.trend||'';if(o.day!==day()){$('count').value='0';ticks();$('trend').value='';$('lev').checked=false;['entry','cur','fillp','ext'].forEach(k=>$(k).value='')}}}catch(e){}
-document.addEventListener('input',e=>{$('said').textContent='';if(!e.target.closest('#log'))ex='';if(T.includes(e.target.id))sample=false;save();draw()});
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&!o.sample){sample=false;T.concat(B).forEach(k=>{if(k in o)$(k).type==='checkbox'?$(k).checked=o[k]:$(k).value=o[k]});if(o.rk){Object.assign(RK,o.rk);pick(document.querySelector(`input[name=setup][value="${o.setup}"]`)?'s-'+o.setup:'s-v5ny')}else{RK[4]=[o.risk||'100',o.levg||'30'];[$('risk').value,$('levg').value]=RK[5];pick('s-v5ny');o.day=''}$(o.push?'p-up':'p-dn').checked=true;$('count').value=o.count;$('trend').value=o.trend||'';if(o.day!==day()){$('count').value=todayCount();ticks();$('trend').value='';$('lev').checked=false;['entry','cur','fillp','ext'].forEach(k=>$(k).value='')}}}catch(e){}
+document.addEventListener('input',e=>{$('said').textContent='';if(e.target.name==='ver')useVer(+e.target.value);if(!e.target.closest('#log'))ex='';if(T.includes(e.target.id))sample=false;save();draw();if(e.target.name==='ver')drawLog()});
 const go=()=>{sample=false;ex='';$('clock').checked=true;$('said').textContent='';save();draw()};
-$('fill').onclick=()=>{const[n,w,s,p,tr,e,x]=EX[exi];$(s).checked=$(p).checked=true;$('trend').value=tr;Object.entries({vah:4240,poc:4215,val:4190,atr:6,entry:e,cur:'',fillp:'',ext:x,acc:5000,risk:100,levg:30}).forEach(([k,y])=>$(k).value=y);B.forEach(k=>$(k).checked=k!=='clock');$('count').value='0';sample=false;$('said').textContent='';
-  ex=`Example ${exi+1} of 4: ${n}. It should say ${w}${openTrade()?' once you record your open trade':''}. Press Fill example again for the next one. Delete any test trades you save.`;exi=(exi+1)%4;save();draw()};
+$('fill').onclick=()=>{const[n,w,s,p,tr,e,x,[h,o,l]]=EX[exi],m5=/v5/.test(s);RK[ver()]=[$('risk').value,$('levg').value];pick(s);$(p).checked=true;$('trend').value=tr;Object.entries({vah:h,poc:o,val:l,atr:6,entry:e,cur:'',fillp:'',ext:x,acc:5000,risk:m5?75:100,levg:m5?20:30}).forEach(([k,y])=>$(k).value=y);B.forEach(k=>$(k).checked=k!=='clock');$('count').value='0';sample=false;$('said').textContent='';
+  ex=`Example ${exi+1} of ${EX.length}: ${n}. It should say ${w}${openTrade()?' once you record your open trade':''}. Press Fill example again for the next one. Delete any test trades you save.`;exi=(exi+1)%EX.length;save();draw();drawLog()};
 $('next').onclick=()=>{ticks();['entry','cur','fillp','ext'].forEach(k=>$(k).value='');go();$('entry').focus()};
-$('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','cur','fillp','ext'].forEach(k=>$(k).value='');$('count').value=String(Math.min(2,trades().filter(x=>x.day===day()).length));go();$('vah').focus()};
-const LOG='gold-trade-log-v1',NAME={lon:'London trend breakout',lonpoc:'London fade to POC',ny:'New York fade to POC'},esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+$('clear').onclick=()=>{ticks();$('trend').value='';$('lev').checked=false;['vah','poc','val','atr','entry','cur','fillp','ext'].forEach(k=>$(k).value='');$('count').value=todayCount();go();$('vah').focus()};
+const LOG='gold-trade-log-v1',NAME={v5lon:'V5 London follow',v5ny:'V5 New York fade',lon:'V4 London trend breakout',lonpoc:'V4 London fade to POC',ny:'V4 New York fade to POC'},esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 let mem=[],asked=null,closing=null,note='';
 function trades(){try{const a=JSON.parse(localStorage.getItem(LOG)||'[]');if(Array.isArray(a))mem=a}catch(e){}return mem}
 function store(a){mem=a;try{localStorage.setItem(LOG,JSON.stringify(a));return true}catch(e){note='This browser is blocking storage, so your trades will be lost when you close the page.';return false}}
-const nyFri=()=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short'}).format(new Date())==='Fri',fl=x=>x.fri&&x.setup!=='ny',signed=x=>(x<0?'-':'+')+'$'+f(Math.abs(x)),openTrade=()=>trades().some(x=>x.result===null);
+const nyFri=()=>new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short'}).format(new Date())==='Fri',fl=x=>x.fri&&(x.setup==='lon'||x.setup==='lonpoc'),signed=x=>(x<0?'-':'+')+'$'+f(Math.abs(x)),openTrade=()=>trades().some(x=>x.result===null&&verOf(x.setup)===ver());
+function todayCount(){return String(Math.min(2,trades().filter(x=>x.day===day()&&verOf(x.setup)===ver()).length))}
 function drawLog(){
-  const a=trades(),s=logStats(a);$('lognote').textContent=note||(s.n>=60&&s.total<0?'You are negative after 60 trades. Your plan says to stop using the strategy.':a.length?'':'No trades yet. Press Save this trade when you enter one.');$('lognote').hidden=!$('lognote').textContent;
+  const a=trades(),n=ver(),mine=a.filter(x=>verOf(x.setup)===n),s=logStats(mine);$('lognote').textContent=note||(s.n>=60&&s.total<0?'Version '+n+' is negative after 60 trades. Your plan says to stop and review.':a.length?'':'No trades yet. Press Save this trade when you enter one.');$('lognote').hidden=!$('lognote').textContent;
   $('copylog').hidden=!a.length;$('stats').hidden=!a.length;
-  $('stats').innerHTML=[['Total',s.n?signed(s.total):'None yet',s.n?(s.total<0?'neg':'pos'):''],['Finished trades',s.n+' of 60',''],['Won',s.n?Math.round(s.won/s.n*100)+'%':'None yet',''],['Average per trade',s.n?signed(s.total/s.n):'None yet','']].concat(a.some(fl)?[['Friday London (review only)',(q=>q.n?q.n+' done, '+signed(q.total):'None done yet')(logStats(a.filter(fl))),'']]:[]).map(([x,y,c])=>`<div><dt>${x}</dt><dd class="${c}">${y}</dd></div>`).join('');
-  $('rows').innerHTML=a.map((x,i)=>{const o=x.result===null,id=esc(x.id),c=o&&closing===x.id;return `<div class="tr"><div><b>${i+1}. ${x.d>0?'Buy':'Sell'} ${f(+x.lots)} lots, ${NAME[x.setup]||''}</b><small>${new Date(+x.at).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}. Entry ${f(+x.e)}, stop ${f(+x.stop)}, target ${f(+x.target)}${x.close?`. Closed by hand at ${f(+x.close)}`:''}${x.rules?'':'. Broke the rules'}${fl(x)?'. Friday London (tagged for review)':''}</small>${o?`<small>Leave the stop and target alone, even if the trend check breaks. Close by ${new Date(+x.at+48*36e5).toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} your time, or before the market closes on Friday if that is sooner.</small>`:''}</div><div class="res">${o?`<button type="button" data-a="win" data-id="${id}">Profit ${usd(+x.win)}</button><button type="button" data-a="loss" data-id="${id}">Loss ${usd(+x.usd)}</button>${c?'':`<button type="button" data-a="early" data-id="${id}">Close at another price</button>`}`:`<label>Result ($)<input data-r="${id}" inputmode="text" autocomplete="off" class="${x.result<0?'neg':'pos'}" value="${(+x.result).toFixed(2)}"></label>`}<button type="button" data-a="del" data-id="${id}">${asked===x.id?'Really delete?':'Delete'}</button></div>${c?`<form class="res" data-c="${id}" style="flex:1 1 100%"><label>Price you closed at<input inputmode="decimal" autocomplete="off"></label><button>Record close</button><button type="button" data-a="cancel" data-id="${id}">Cancel</button></form>`:''}</div>`}).reverse().join('');
+  $('stats').innerHTML=[['Version '+n+' total',s.n?signed(s.total):'None yet',s.n?(s.total<0?'neg':'pos'):''],['Finished trades',s.n+' of 60',''],['Won',s.n?Math.round(s.won/s.n*100)+'%':'None yet',''],['Average per trade',s.n?signed(s.total/s.n):'None yet','']].concat(n===4&&a.some(fl)?[['Friday London (review only)',(q=>q.n?q.n+' done, '+signed(q.total):'None done yet')(logStats(a.filter(fl))),'']]:[]).map(([x,y,c])=>`<div><dt>${x}</dt><dd class="${c}">${y}</dd></div>`).join('');
+  $('rows').innerHTML=a.map((x,i)=>{const o=x.result===null,id=esc(x.id),c=o&&closing===x.id;return `<div class="tr"><div><b>${i+1}. ${x.d>0?'Buy':'Sell'} ${f(+x.lots)} lots, ${NAME[x.setup]||''}</b><small>${new Date(+x.at).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})}. Entry ${f(+x.e)}, stop ${f(+x.stop)}, target ${f(+x.target)}${x.close?`. Closed by hand at ${f(+x.close)}`:''}${x.rules?'':'. Broke the rules'}${fl(x)?'. Friday London (tagged for review)':''}${x.run!=null?`. ${Math.round(x.run*100)}% outside value`:''}${x.setup==='v5lon'?`. A 1.5R target was ${f(+x.e+x.d*1.5*Math.abs(x.e-x.stop))}`:''}</small>${o?`<small>Leave the stop and target alone, even if the trend check breaks. Close by ${new Date(+x.at+48*36e5).toLocaleString('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})} your time${verOf(x.setup)===5?". Check your prop firm's weekend rule before Friday's close":', or before the market closes on Friday if that is sooner'}.</small>`:''}</div><div class="res">${o?`<button type="button" data-a="win" data-id="${id}">Profit ${usd(+x.win)}</button><button type="button" data-a="loss" data-id="${id}">Loss ${usd(+x.usd)}</button>${c?'':`<button type="button" data-a="early" data-id="${id}">Close at another price</button>`}`:`<label>Result ($)<input data-r="${id}" inputmode="text" autocomplete="off" class="${x.result<0?'neg':'pos'}" value="${(+x.result).toFixed(2)}"></label>`}<button type="button" data-a="del" data-id="${id}">${asked===x.id?'Really delete?':'Delete'}</button></div>${c?`<form class="res" data-c="${id}" style="flex:1 1 100%"><label>Price you closed at<input inputmode="decimal" autocomplete="off"></label><button>Record close</button><button type="button" data-a="cancel" data-id="${id}">Cancel</button></form>`:''}</div>`}).reverse().join('');
 }
 $('save').onclick=()=>{
   const{v,r}=last,t=r.t;if(sample){$('said').textContent='These are example numbers. Enter your own first.';return}
   if(openTrade()){$('said').textContent='Record the result of your open trade first.';return}
-  note='';const ok=store(trades().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),day:day(),setup:v.setup,d:t.d,e:t.e,sc:t.sc,stop:t.stop,target:t.target,lots:t.lots,usd:t.usd,win:t.win,rules:r.verdict==='yes',fri:nyFri(),result:null}));
+  note='';const ok=store(trades().concat({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),day:day(),setup:v.setup,run:r.run,d:t.d,e:t.e,sc:t.sc,stop:t.stop,target:t.target,lots:t.lots,usd:t.usd,win:t.win,rules:r.verdict==='yes',fri:nyFri(),result:null}));
   $('count').value=String(Math.min(2,+$('count').value+1));$('flat').checked=false;save();draw();drawLog();$('said').textContent=ok?'Saved to My trades.':'Added, but this browser is not saving it.'};
 $('rows').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id}=b.dataset,l=trades(),x=l.find(y=>y.id===id);if(!x)return;note='';
   if(a==='early'||a==='cancel'){asked=null;closing=a==='early'?id:null;drawLog();$('rows').querySelector(a==='early'?'form input':`[data-a=early][data-id="${id}"]`).focus();return}
   closing=null;
-  if(a==='del'){if(asked!==id){asked=id;drawLog();$('rows').querySelector(`[data-a=del][data-id="${id}"]`).focus();return}asked=null;store(l.filter(y=>y!==x));if(x.day===day())$('count').value=String(Math.max(0,+$('count').value-1))}
+  if(a==='del'){if(asked!==id){asked=id;drawLog();$('rows').querySelector(`[data-a=del][data-id="${id}"]`).focus();return}asked=null;store(l.filter(y=>y!==x));if(x.day===day()&&verOf(x.setup)===ver())$('count').value=String(Math.max(0,+$('count').value-1))}
   else{asked=null;x.result=Math.round((a==='win'?x.win:-x.usd)*100)/100;store(l)}
   if(!openTrade())$('flat').checked=true;$('said').textContent='';save();draw();drawLog();if(a!=='del'){const n=$('rows').querySelector(`[data-r="${id}"]`);n.focus();n.select()}};
 $('rows').onsubmit=e=>{e.preventDefault();const id=e.target.dataset.c,l=trades(),x=l.find(y=>y.id===id),p=num(e.target.querySelector('input').value);if(!x||x.result!==null)return;
   if(!(p>0)||Math.abs(p-x.e)>x.e*.2){note='Enter the gold price you closed at, such as '+x.e.toFixed(2)+'.';$('lognote').textContent=note;$('lognote').hidden=false;e.target.querySelector('input').focus();return}
   x.close=p;x.result=closeResult(x,p);closing=null;note='Recorded '+signed(x.result)+' before costs. Change it if your broker shows a different amount.';store(l);if(!openTrade())$('flat').checked=true;$('said').textContent='';save();draw();drawLog();$('rows').querySelector(`[data-r="${id}"]`).focus()};
 $('rows').onchange=e=>{const id=e.target.dataset.r;if(!id)return;const l=trades(),x=l.find(y=>y.id===id),n=num(e.target.value.replace('\u2212','-'));if(x&&!isNaN(n)){x.result=n;note='';store(l)}else note='Type the result as a number, such as 120 or -95.';drawLog()};
-$('copylog').onclick=()=>{const s=[['No.','Date','Setup','Buy or sell','Entry','Stop','Target','Lots','Closed by hand at','Result ($)','Rules followed?','Friday London?']].concat(trades().map((x,i)=>[i+1,new Date(+x.at).toLocaleDateString('en-AU'),NAME[x.setup],x.d>0?'Buy':'Sell',x.e.toFixed(2),x.stop.toFixed(2),x.target.toFixed(2),x.lots.toFixed(2),x.close?x.close.toFixed(2):'',x.result===null?'Open':x.result.toFixed(2),x.rules?'Yes':'No',fl(x)?'Yes':''])).map(r=>r.join('\t')).join('\n');
+$('copylog').onclick=()=>{const s=[['No.','Date','Setup','Buy or sell','Entry','Stop','Target','Lots','Closed by hand at','Result ($)','Rules followed?','Friday London?','% outside value','1.5R price']].concat(trades().map((x,i)=>[i+1,new Date(+x.at).toLocaleDateString('en-AU'),NAME[x.setup],x.d>0?'Buy':'Sell',x.e.toFixed(2),x.stop.toFixed(2),x.target.toFixed(2),x.lots.toFixed(2),x.close?x.close.toFixed(2):'',x.result===null?'Open':x.result.toFixed(2),x.rules?'Yes':'No',fl(x)?'Yes':'',x.run!=null?Math.round(x.run*100):'',x.setup==='v5lon'?(x.e+x.d*1.5*Math.abs(x.e-x.stop)).toFixed(2):''])).map(r=>r.join('\t')).join('\n');
   const done=m=>{note=m;drawLog()},p=navigator.clipboard&&navigator.clipboard.writeText(s);if(p)p.then(()=>done('Copied. Paste it into a spreadsheet.'),()=>done('Copying was blocked by the browser.'));else done('Copying was blocked by the browser.')};
 addEventListener('storage',e=>{if(e.key===LOG){draw();drawLog()}});
 drawLog();draw();setInterval(draw,20000);
