@@ -28,7 +28,9 @@ main{max-width:1180px;margin:auto;padding:20px 16px 96px;display:grid;gap:16px}
 section{background:var(--panel);border-radius:10px;padding:20px;border:1px solid var(--line)}
 h2{font-size:18px;font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:14px}
 .n{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--panel);font:600 14px/1 var(--mono)}
-.hint{font-size:14px;color:var(--soft);margin-top:8px}.opt{font-weight:400;color:var(--soft);font-size:13px}
+.hint{font-size:14px;color:var(--soft);margin-top:8px}
+#zones h3{font-size:15px;margin:14px 0 6px}.zn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;padding:8px 12px;border:1px solid var(--line);border-left-width:5px;border-radius:8px;margin-top:4px}
+.zn.go{border-left-color:var(--yes);background:var(--yesbg)}.zn.stop{border-left-color:var(--no)}.zn.here{outline:2px solid var(--ink)}.zn b{font-family:var(--mono)}.opt{font-weight:400;color:var(--soft);font-size:13px}
 
 /* header */
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}.top>div:first-child{flex:1 1 240px}
@@ -121,7 +123,7 @@ dt{font-size:14px;color:var(--soft)}dd{margin:0;font:600 20px/1.3 var(--mono);fo
 <label>Current price <span class="opt">(optional)</span><input id="cur" inputmode="decimal" value="" autocomplete="off"></label>
 <label>Your entry fill <span class="opt">(optional)</span><input id="fillp" inputmode="decimal" value="" autocomplete="off"></label>
 <label id="extbox"><span id="extname">Highest point of push</span><input id="ext" inputmode="decimal" value="4250" autocomplete="off"></label></div>
-<p class="hint" id="width"></p><p class="hint"><span id="sighint"></span> Stop, target, risk to reward and lots use your entry fill if you enter one, otherwise the current price, otherwise the price the rules were checked on. Use prices from the same XAUUSD chart. If your levels come from GC, shift them by the price gap first. ATR is a simple average (SMA), from the last completed candle.</p></section>
+<p class="hint" id="width"></p><div id="zones"></div><p class="hint"><span id="sighint"></span> Stop, target, risk to reward and lots use your entry fill if you enter one, otherwise the current price, otherwise the price the rules were checked on. Use prices from the same XAUUSD chart. If your levels come from GC, shift them by the price gap first. ATR is a simple average (SMA), from the last completed candle.</p></section>
 
 <section class="tick"><h2><span class="n">3</span>Checks</h2>
 <label><input type="checkbox" id="clock">Check the session clock for me <span id="now" class="hint" style="margin:2px 0 0"></span></label>
@@ -235,6 +237,14 @@ const setup=()=>document.querySelector('input[name=setup]:checked').value,verOf=
 function pick(id){$(id).checked=true;$('ver'+ver()).checked=true}
 function useVer(n){RK[ver()]=[$('risk').value,$('levg').value];pick(n===5?'s-v5lon':'s-ny');[$('risk').value,$('levg').value]=RK[n];$('count').value=todayCount();$('flat').checked=!openTrade()}
 function read(){const v={setup:setup(),push:$('p-up').checked?'up':'dn',count:+$('count').value,trend:$('trend').value};T.forEach(k=>v[k]=num($(k).value));B.forEach(k=>v[k]=$(k).checked);const c=clockCheck(v.setup,new Date());$('now').textContent='('+c.txt+')';if(v.clock){v.timeok=c.ok;v.timewhy=c.why}v.fri=v.clock&&c.fri;v.open=openTrade();return v}
+// London zones and New York poke limits. Too far = a 0.01 lot stop at the value edge would cost more than the risk.
+function zones(vah,val,risk,cur){
+  const W=vah-val,q=W/4,f=x=>x.toFixed(2),bu=vah+q,se=val-q,hi=vah+risk,lo=val-risk;
+  const row=(c,name,range,a,b)=>{const h=cur>=a&&cur<b;return `<div class="zn ${c}${h?' here':''}"><span>${name}${h?' (price is here)':''}</span><b>${range}</b></div>`};
+  const lon=!(risk>0)?'<p class="hint">Enter your risk per trade to see the London zones.</p>':risk<q?`<p class="hint">No London trade today: the 25% lines are more than $${f(risk)} from value.</p>`:
+    row('stop','Too far, don\u2019t buy',`above ${f(hi)}`,hi+.005,Infinity)+row('go','Buy zone',`${f(bu)} to ${f(hi)}`,bu,hi+.005)+row('','No trade',`${f(se)} to ${f(bu)}`,se+.005,bu)+row('go','Sell zone',`${f(lo)} to ${f(se)}`,lo-.005,se+.005)+row('stop','Too far, don\u2019t sell',`below ${f(lo)}`,-Infinity,lo-.005);
+  return `<h3>London follow zones</h3>${lon}<h3>New York fade: 25% range</h3>`+row('go','Sell fade: poke high must stay between',`${f(vah)} and ${f(bu)}`,NaN,NaN)+row('go','Buy fade: poke low must stay between',`${f(se)} and ${f(val)}`,NaN,NaN);
+}
 function draw(){
   const v=read(),fol=v.setup==='v5lon',v5=ver()===5,lon=v.setup==='lon'||fol,r=decide(v),t=r.t,W=v.vah-v.val;last={v,r};
   $('ver'+ver()).checked=true;$('set5').hidden=$('rl5').hidden=!v5;$('set4').hidden=$('rl4').hidden=v5;
@@ -243,6 +253,7 @@ function draw(){
   $('entryname').textContent=fol?'Price at the London check':'Signal candle close';$('sighint').textContent=fol?'The 25% rule is checked on this price.':'The rules are checked on the signal candle close.';
   $('timename').textContent=fol?'It is the London check time now (3:30 am New York)':'The first 90 minutes are over and more than 30 minutes are left in the session';
   $('width').hidden=!(v5&&W>0);$('width').textContent=v5&&W>0?`Width ${f(W)}. The 25% lines are ${f(v.vah+W/4)} and ${f(v.val-W/4)}.`:'';
+  $('zones').innerHTML=v5&&W>0?zones(v.vah,v.val,num($('risk').value),isFinite(v.cur)?v.cur:fol?v.entry:NaN):'';
   $('acchint').textContent=v5?'Margin is kept under 90% of the account.':'Margin is kept to half the account.';
   $('pushbox').hidden=$('extbox').hidden=lon;$('manbox').hidden=v.clock;$('sample').hidden=!sample&&!ex;if(ex)$('sample').textContent=ex;
   $('extname').textContent=v.push==='up'?'Highest point of push':'Lowest point of push';
